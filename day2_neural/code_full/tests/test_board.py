@@ -25,3 +25,12 @@ def test_median_board_keeps_this_notebook_and_earlier(monkeypatch):
     assert set(gd.median_board("07b")["lab"]) == set(labs[:5])
     assert set(gd.median_board("05")["lab"]) == {"00 baselines", "05 selected"}
     assert len(gd.median_board()) == len(labs)
+
+
+def test_model_guide_rows_follow_the_models_given():
+    guide = gd.model_guide(["GFM_05", "Naive", "not_a_model"], names={"GFM_05": "GFM_selected"})
+    assert list(guide.index) == ["GFM_05", "Naive", "not_a_model"]
+    assert list(guide.columns) == gd.GUIDE_COLUMNS
+    assert guide.loc["GFM_05", "notebook"] == "05"
+    assert guide.loc["not_a_model"].eq("").all()
+    assert all(len(row) == len(gd.GUIDE_COLUMNS) for row in gd.MODEL_GUIDE.values())
