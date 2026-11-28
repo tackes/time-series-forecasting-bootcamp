@@ -51,7 +51,7 @@ from scipy.sparse.linalg import LinearOperator
 
 CODE_FULL = Path(__file__).resolve().parent
 ROOT = CODE_FULL.parents[1]
-sys.path.insert(0, str(ROOT / "day2_neural" / "v1" / "code"))
+sys.path.insert(0, str(ROOT / "day2_neural" / "archived" / "v1" / "code"))
 
 import bootcamp as bc  # noqa: E402  (the shared Day 2 harness; needs the path above)
 

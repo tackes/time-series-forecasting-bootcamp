@@ -36,9 +36,10 @@
 # **In the chain:** reads the selected config (`gd.selected_config()`) and the selected GFM's
 # probes (`gp.selected_gfm_probes`), writes `07c_timecopilot`.
 #
-# **Environment:** TimeCopilot needs a newer torch than the other notebooks, so this one has
-# its own: `uv sync --project day2_neural/code_full/timecopilot_env`, then run it with
-# `uv run --project day2_neural/code_full/timecopilot_env jupyter nbconvert ...`.
+# **Environment:** TimeCopilot needs a newer torch than the other notebooks, so it has its own
+# dependency group in `pyproject.toml`. Switch the `.venv` to it with
+# `uv sync --project day2_neural/code_full --no-default-groups --group timecopilot`, and back
+# with `uv sync --project day2_neural/code_full` before running any other notebook.
 
 # %%
 import pandas as pd

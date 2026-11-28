@@ -6,6 +6,14 @@
 #
 # Change a pin here, then run `uv lock` in this folder and commit both files.
 # On a Linux GPU box, PyPI's torch 2.6.0 wheel ships with CUDA 12.4. On Windows it is CPU-only.
+#
+# Two groups that cannot be installed together (see [tool.uv] conflicts):
+#   labs         every notebook except 07c: torch 2.6.0, so saved models reload. The default.
+#   timecopilot  07c only: TimeCopilot needs torch >= 2.10. 07c loads no saved model.
+# One .venv holds one group at a time. To switch it to 07c's packages and back:
+#   uv sync --project day2_neural/code_full --no-default-groups --group timecopilot
+#   uv sync --project day2_neural/code_full
+# In the 07c state, pass the same flags to `uv run`, or it switches the .venv back.
 [project]
 name = "day2-neural-code-full"
 version = "0.1.0"
@@ -13,8 +21,6 @@ description = "Day 2 labs rerun on every eligible series"
 requires-python = "==3.11.*"
 dependencies = [
     "neuralforecast==3.1.6",
-    "torch==2.6.0",
-    "statsforecast==2.0.2",
     "mlforecast==1.0.31",
     "utilsforecast==0.2.17",
     "hierarchicalforecast==1.5.3",
@@ -31,6 +37,12 @@ dependencies = [
     "nbconvert==7.16.6",
     "ipykernel==6.30.1",
     "pytest==8.4.2",
+]
+
+[dependency-groups]
+labs = [
+    "torch==2.6.0",
+    "statsforecast==2.0.2",
     # 07: Chronos-2 (pulls transformers, accelerate; weights go to the HF cache).
     "chronos-forecasting==2.3.2",
     # 07b: two newer open-weight foundation models (weights go to the HF cache).
@@ -43,15 +55,21 @@ dependencies = [
     "rotary-embedding-torch==0.9.2",
     "wadler-lindig==0.1.8",
 ]
+timecopilot = [
+    # 07c: Chronos-2, Timestral and t0-gamma behind one interface (pulls torch 2.10 and its
+    # own builds of the Chronos and Timestral packages).
+    "timecopilot==0.0.42",
+    "statsforecast==2.1.1",        # 2.0.2 needs an older scipy than TimeCopilot allows
+]
+notebook = [
+    "ipykernel>=6.30.1",
+]
 
 [tool.uv]
 package = false   # notebooks and helper modules, not an installable package
+default-groups = ["labs", "notebook"]
+conflicts = [[{ group = "labs" }, { group = "timecopilot" }]]
 
 [tool.uv.sources]
 # Pinned to the v1.0.0 release commit.
 timestral = { git = "https://github.com/mistralai/timestral.git", rev = "a534bdbd244d64f3d9d743f46c7bf6fc330ed4ff" }
-
-[dependency-groups]
-notebook = [
-    "ipykernel>=6.30.1",
-]
