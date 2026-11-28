@@ -101,6 +101,39 @@ R.median().sort_values().round(3)
 
 # %% [markdown]
 # <!-- DRAFT: Graeme to edit -->
+# ### What each model is
+#
+# The guide below has one row per model, best median first. The text lives in
+# `gd.MODEL_GUIDE`.
+#
+# | Column | What it says |
+# |---|---|
+# | `family` | baseline, N-BEATSx, GFM (the tuned N-BEATSx), foundation model or ensemble |
+# | `notebook` | the notebook that fitted it and put it on the board |
+# | `what it is` | the model, and the one thing that sets it apart from the row it builds on |
+# | `training` | which series it learnt from, and how many seeds are averaged |
+# | `inputs` | what it reads besides the sales history |
+#
+# Three things to keep in mind when reading it:
+#
+# * **Names ending in `_mean`** are the average forecast of 3 seeds. A GFM (global forecasting
+#   model) is one network trained on every series at once.
+# * **Each N-BEATSx and GFM row changes one thing** from an earlier row, so the rows read as
+#   a chain: 01 recipe → 02 tuning → 03 calendar → 04 price arms → 05 search → 05c stability.
+# * **`GFM_selected` is the model that 06–12 build on.** Here that is 05c's (cleaned prices,
+#   scaler floor, input clip, capped); 05's own model is `GFM_05`.
+
+# %%
+guide_names = {}
+if replaced_05:                       # this notebook's names -> the board's names
+    guide_names = {"GFM_05": "GFM_selected", "GFM_selected": selected_cfg["forecast_column"]}
+by_median = list(R.median().sort_values().index)
+guide = gd.model_guide(by_median, names=guide_names)
+guide.insert(0, "median_rmsse", R.median())
+gd.show_text_table(guide)
+
+# %% [markdown]
+# <!-- DRAFT: Graeme to edit -->
 # ## 2. Pairwise win rates
 #
 # The win matrix: cell (row A, column B) is the share of series where A has the lower RMSSE.
@@ -246,6 +279,7 @@ ens["SEL_by_class"] = clipped[top3[0]]
 for sale_class, model in class_choice.items():
     ens.loc[cls == sale_class, "SEL_by_class"] = clipped.loc[cls == sale_class, model]
 ens_models = bc.model_columns(ens)
+gd.show_text_table(gd.model_guide(ens_models))
 
 # %%
 both = fc.merge(ens, on=["unique_id", "ds"])
@@ -280,10 +314,52 @@ gd.median_board("10")
 # <!-- DRAFT: Graeme to edit -->
 # ## 6. Price response next to accuracy
 #
-# An accurate model can still respond the wrong way to price. Notebooks 04, 05 and 05b report
-# the response with the same numbers every time: the median arc elasticity at ±20%, the share
-# of series that respond the wrong way (perverse), the share that are flat, and how many series
-# could be measured. This cell gathers those reports from the configs.
+# An accurate model can still respond the wrong way to price. Notebooks 04, 05 and 05b
+# measured the response with a **price sweep**, and saved the result in their configs. This
+# cell gathers those reports.
+#
+# **How the sweep works.** Forecast the 14 test weeks three times: at the planned prices, with
+# `price_index` 20% lower in every week, and 20% higher. Nothing else changes. Add up each
+# series' forecast units, then
+#
+# > elasticity = (units at +20% − units at −20%) ÷ their average ÷ 0.4
+#
+# An elasticity of −1 means a 1% lower price gives about 1% more units; −2 gives about 2%
+# more. It is measured on the 680 evaluation series that sell enough to measure (classes A–I,
+# at least 3 units a week).
+#
+# **The columns.**
+#
+# | Column | Meaning | Good looks like |
+# |---|---|---|
+# | `median_e20` | the median series' elasticity at ±20% | negative; the data's own is ≈ −3.6 |
+# | `share_perverse` | share of series above 0: a price cut *lowers* the forecast | near 0 |
+# | `share_flat` | share with elasticity within ±0.05 of 0: the model ignores price | near 0 |
+# | `n_estimable` | series whose forecast moved at all, out of 680 | 680 |
+# | `invariance` | median elasticity at the smallest move ÷ at ±20% | near 1 |
+#
+# `invariance` asks whether the response per 1% is the same for small and large moves. Above
+# 1, the forecast reacts more per 1% to a small move than to a large one (it saturates);
+# below 1, the reverse.
+#
+# **The rows.** `config` is the notebook's config file and `path` is where the report sits
+# inside it. The same model can appear several times, on different windows.
+#
+# | `config` | `path` | What was measured |
+# |---|---|---|
+# | `04_price` | `elasticity/<arm>` | a price arm of 04 (A, B or C) on the **test** window |
+# | | `elasticity/A_features (compound)` | arm A with `discount_depth` moved as well |
+# | | `elasticity/LightGBM` | LightGBM, swept the same way, test window |
+# | | `elasticity_valid/<arm>` | the same arms on the **validation** window: what 04 chose with |
+# | `05_selected` | `(top level)` | 05's chosen model, test window |
+# | `05b_synthetic` | `(top level)` | the same number, carried over from 05's config |
+# | | `valid/05`, `valid/05b` | 05 and 05b on validation: what 05b's rule chose with |
+# | | `test_response/05`, `test_response/05b` | 05 and 05b on test, median only |
+# | | `elasticity/05 selected`, `elasticity/05b synthetic` | 05 and 05b on test, the full report |
+#
+# A row with only `median_e20` filled is a notebook that saved the median alone. Every number
+# is a 3-seed mean. Compare rows on the **same window**; a validation row next to its test row
+# shows whether the response carried over.
 
 # %%
 def find_reports(obj, path: str = "") -> list[dict]:
@@ -312,8 +388,18 @@ reported.round(3)
 # <!-- DRAFT: Graeme to edit -->
 # Where a notebook kept its per-series sweeps, we recompute the report from the seed-mean
 # sweep, so every model is measured the same way. Each board model is paired with the runs (or
-# table) its sweeps came from. The strength chart (F6) then shows, per model, the share of
-# series in each band, from highly elastic to perverse.
+# table) its sweeps came from. This second table is indexed by board model and is the one to
+# quote; the first is the notebooks' own record.
+#
+# The strength chart (F6) then shows, per model, the share of series in each band:
+#
+# | Band | Elasticity | A 20% cut gives about |
+# |---|---|---|
+# | Highly elastic | below −3 | more than +100% units |
+# | Elastic | −3 to −1 | +25% to +100% |
+# | Inelastic | −1 to −0.05 | up to +25% |
+# | Flat | −0.05 to 0 | nothing |
+# | Perverse | above 0 | fewer units |
 
 # %%
 def sweep_sources() -> dict:
@@ -379,10 +465,25 @@ else:
 # <!-- DRAFT: Graeme to edit -->
 # ### Reading the result
 #
-# * Compare the GFM's median elasticity (≈ −1.36; 05's ≈ −1.28) with the empirical ≈ −3.6
-#   on this data.
+# * **Sign first.** Every model's median is negative, and under 2% of series are perverse.
+#   No model here responds the wrong way.
+# * **Then the flat share.** Arm A leaves ≈ 16% of series flat. With deflated prices (arm B)
+#   that falls to ≈ 1%, and the median goes from ≈ −0.60 to ≈ −1.13. Oversampling (arm C) adds
+#   a little more (≈ −1.25). The data change did more than any tuning after it.
+# * **Then the size.** Compare the GFM's median elasticity (≈ −1.36; 05's ≈ −1.28) with the
+#   empirical ≈ −3.6 on this data: right direction, about a third of the strength. The gaps
+#   between 05, 05b (≈ −1.34) and the selected GFM are small next to that shortfall.
 #   The research's −0.4 to −0.7 came from a different panel
 #   [100k set] and is not the target here.
+# * **Validation against test.** Arm C reads ≈ −1.33 on validation and ≈ −1.25 on test, so
+#   here the response carried over.
+# * **Do not mix sweep types.** The compound row for arm A (≈ −0.94) is stronger than its
+#   plain row (≈ −0.60) only because two inputs moved. Compare it with nothing else.
+# * **In the chart**, a good model has most series in the elastic bands and almost none in
+#   flat or perverse. A wide inelastic band means the model reads price but underreacts.
+# * **What the sweep is for.** It moves one input for 14 weeks, which no shop does. Read it as
+#   a check that the model uses price at all. For "what does a discount week do?", use the
+#   probes in the next table.
 # * If LightGBM appears, expect a response that shrinks as the shock grows and goes flat
 #   outside the prices it has seen: an artefact of tree splits, not of demand (§5).
 # * Remember the research's sharpest negative result: elasticity tuned on one window did not
