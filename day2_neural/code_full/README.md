@@ -30,9 +30,9 @@ inputs floored and clipped** (a plain-language explainer): `../../docs/stability
 
 **Set-up**
 ```bash
-uv venv --python 3.11 .venv
-uv pip install -r day2_neural/code_full/requirements.txt
+uv sync --project day2_neural/code_full      # from the repo root; makes code_full/.venv
 ```
+The pins live in `pyproject.toml` and every package, direct or not, is fixed in `uv.lock`. Run a command in the environment with `uv run --project day2_neural/code_full <command>`, or activate `day2_neural/code_full/.venv`. To change a pin, edit `pyproject.toml` (or `uv add 'name==x.y'` in this folder), then commit it with the updated `uv.lock`.
 
 **Saved models:** download them into `models/day2_full/` (link to be added) to predict live. They aren't needed to read the notebooks.
 

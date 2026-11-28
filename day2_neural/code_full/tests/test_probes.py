@@ -1,6 +1,6 @@
 """Tests for the phase 7b price probes in gd_price. Run from the repo root:
 
-    GD_SMOKE=1 .venv/bin/python -m pytest day2_neural/code_full/tests -q
+    GD_SMOKE=1 uv run --project day2_neural/code_full pytest day2_neural/code_full/tests -q
 """
 
 import os

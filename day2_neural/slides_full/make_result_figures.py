@@ -5,7 +5,7 @@ to `full_results.json` and the result charts to `img/res_*.png`, in the style of
 `make_figures.py` (which still draws the theory figures; its own `res_*` charts are the v1
 deck's results and are not run here).
 
-    .venv/bin/python day2_neural/slides_full/make_result_figures.py
+    day2_neural/code_full/.venv/bin/python day2_neural/slides_full/make_result_figures.py
 """
 
 import json

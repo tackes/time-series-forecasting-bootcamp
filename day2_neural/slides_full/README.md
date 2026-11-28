@@ -18,8 +18,8 @@ What changed from the v1 deck:
 
 Rebuild:
 
-    .venv/bin/python day2_neural/slides_full/make_result_figures.py   # result charts
-    .venv/bin/python day2_neural/slides_full/make_figures.py          # theory figures
+    day2_neural/code_full/.venv/bin/python day2_neural/slides_full/make_result_figures.py   # result charts
+    day2_neural/code_full/.venv/bin/python day2_neural/slides_full/make_figures.py          # theory figures
     node day2_neural/slides_full/build_pptx.js day2_slides.md day2_slides.pptx   # from this folder
 
 `build_pptx.js` needs `pptxgenjs@3.12.0`, patched as its first comment says (write the

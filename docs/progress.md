@@ -6,7 +6,7 @@ the running log.
 ## Status
 | Step | What | State |
 |---|---|---|
-| 0 | Pinned env (`day2_neural/code_full/requirements.txt`), `AGENTS.md`, README | done (laptop); GPU box to check |
+| 0 | Pinned env (`day2_neural/code_full/pyproject.toml` + `uv.lock`), `AGENTS.md`, README | done (laptop); GPU box to check |
 | 1 | `docs/gfm_learnings.md` | approved (23 Nov) |
 | 2 | `gd_helpers.py`, `gd_price.py`, `gd_plots.py` + `tests/` (42 passing) | done |
 | 3+ | notebooks 00 → 10 (+05b, 07b) | built, prose drafted, style-reviewed; full GPU run done (23–24 Nov), outputs committed |
@@ -25,14 +25,13 @@ git clone https://github.com/tackes/time-series-forecasting-bootcamp.git
 cd time-series-forecasting-bootcamp
 git checkout graeme/step1-learnings
 
-uv venv --python 3.11 .venv
-source .venv/bin/activate
-uv pip install -r day2_neural/code_full/requirements.txt
+uv sync --project day2_neural/code_full                # Python 3.11 and every locked package
+source day2_neural/code_full/.venv/bin/activate
 python -c "import torch; print(torch.__version__, torch.cuda.is_available())"   # 2.6.0+cu124 True
 GD_SMOKE=1 python -m pytest day2_neural/code_full/tests -q                        # 25 passed
 ```
-- **Use a fresh venv in the clone.** Saved models only reload under the same `neuralforecast` / `torch` versions. Installing the pins into another project's venv could change packages that project relies on. To check an existing venv instead, run `uv pip install --dry-run -r day2_neural/code_full/requirements.txt` inside it. Reuse it only if nothing core (`neuralforecast`, `torch`, `numpy`, `pandas`) would change.
-- **Editor:** open the repo folder and pick `.venv/bin/python` as the interpreter and Jupyter kernel. Use it to look at results. Run the training from a terminal inside `tmux`, so a closed editor or dropped SSH session doesn't kill it.
+- **Use the project's own venv.** Saved models only reload under the same `neuralforecast` / `torch` versions. `uv sync` builds `day2_neural/code_full/.venv` from `uv.lock`, so every machine gets the same packages and no other project's venv is touched. To check that an environment still matches the lock, run `uv sync --project day2_neural/code_full --locked --dry-run`.
+- **Editor:** open the repo folder and pick `day2_neural/code_full/.venv/bin/python` as the interpreter and Jupyter kernel. Use it to look at results. Run the training from a terminal inside `tmux`, so a closed editor or dropped SSH session doesn't kill it.
 
 ## GPU run
 `run_gpu.sh` runs each notebook twice: a TRAIN pass (fits, caches runs/tables/configs under `results/day2_full`, saves the selected models), then a LOAD pass (re-executes from the saved results so the committed `.ipynb` has clean outputs). It stops at the first failure.
@@ -42,7 +41,7 @@ GD_SMOKE=1 python -m pytest day2_neural/code_full/tests -q                      
 - **One GPU:** every fit uses one device (`gd.trainer_kwargs()` sets `devices=1`), and `run_gpu.sh` defaults `CUDA_VISIBLE_DEVICES=0`. On a two-GPU box, Lightning's default (`devices="auto"`) started distributed training inside the notebook kernel and hung in 01 with no fits made. Use `CUDA_VISIBLE_DEVICES=1` to run on the other card.
 ```bash
 tmux new -s gd                               # reattach later with: tmux attach -t gd
-source .venv/bin/activate
+source day2_neural/code_full/.venv/bin/activate
 bash day2_neural/code_full/run_gpu.sh 00_recap_full 01_gfm_recipe
 # check 01's minutes per fit (printed in the notebook and in configs/01_recipe.json) against the
 # budget below, then:
