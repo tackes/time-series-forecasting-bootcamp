@@ -16,7 +16,8 @@
 #
 # A walk through the package from a plain sales table to scored, reconciled forecasts. The data
 # is the labs' fixed sample of 2,000 items, placed in the full tree
-# total > department > class > subclass > item, with the labs' 14-week test window.
+# total > department > class > subclass > item. We forecast **one week ahead**: the last week
+# of the data, from all the weeks before it. Every table then holds one number per node.
 #
 # The package does three jobs, and the notebook has one section for each:
 #
@@ -51,7 +52,7 @@ from utilsforecast.losses import rmsse
 
 DATA = "../../data/"
 SAMPLE = "../../results/eval_ids.csv"
-H = 14                    # weeks to forecast: the labs' test window
+H = 1                     # weeks to forecast: next week only
 
 # %% [markdown]
 # <!-- DRAFT: Graeme to edit -->
@@ -161,8 +162,8 @@ items_under.iloc[[0, 1, 200, 1000, 2000]].to_frame("items under the node")
 # <!-- DRAFT: Graeme to edit -->
 # ## 3. Base forecasts
 #
-# The last 14 weeks are the test window. Every node gets an exponential smoothing forecast
-# (`AutoETS`) from the weeks before it.
+# The last week is the test week. Every node gets an exponential smoothing forecast
+# (`AutoETS`) of it from the weeks before.
 #
 # `fitted=True` also keeps the model's one-step forecasts over the training weeks. `MinTrace`
 # needs them to learn how wrong each node usually is.
@@ -171,7 +172,7 @@ items_under.iloc[[0, 1, 200, 1000, 2000]].to_frame("items under the node")
 test_start = sorted(Y_df["ds"].unique())[-H]
 train = Y_df[Y_df["ds"] < test_start]
 test = Y_df[Y_df["ds"] >= test_start]
-print("train:", train["ds"].nunique(), "weeks | test:", test["ds"].nunique(), "weeks")
+print("train:", train["ds"].nunique(), "weeks | test week:", test_start.date())
 
 sf = StatsForecast(models=[AutoETS(season_length=1)], freq="W-WED")
 base = sf.forecast(df=train, h=H, fitted=True)
@@ -185,13 +186,13 @@ base.head(3)
 # <!-- DRAFT: Graeme to edit -->
 # ## 4. Do they add up?
 #
-# Sum the item forecasts in each week and put the forecast of the total next to them. We use
-# the same check again after reconciling.
+# Sum the item forecasts and put the forecast of the total next to them. We use the same
+# check again after reconciling.
 
 
 # %%
 def total_and_item_sum(forecasts, column):
-    """The total's forecast next to the sum of the item forecasts, one row per week."""
+    """The total's forecast next to the sum of the item forecasts."""
     of_total = forecasts[forecasts["unique_id"].isin(tags[TOTAL])]
     of_items = forecasts[forecasts["unique_id"].isin(tags[ITEM])]
     check = pd.DataFrame({
@@ -202,14 +203,14 @@ def total_and_item_sum(forecasts, column):
     return check
 
 
-total_and_item_sum(base, "Base").round(0).head(4)
+total_and_item_sum(base, "Base").round(0)
 
 # %% [markdown]
 # <!-- DRAFT: Graeme to edit -->
 # ### Reading the result
 #
-# The items add up to about 280,000 units more than the forecast of the total in the first
-# week, about 3%. The forecasts are **incoherent**: the same total has two values.
+# The items add up to about 29,000 units less than the forecast of the total, a gap of 0.4%.
+# The forecasts are **incoherent**: the same total has two values.
 
 # %% [markdown]
 # <!-- DRAFT: Graeme to edit -->
@@ -247,23 +248,21 @@ reconciled.head(3)
 # <!-- DRAFT: Graeme to edit -->
 # ## 6. Check that they add up now
 #
-# The check of section 4 for every column: the largest gap, over the 14 weeks, between the sum
-# of the items and the total.
+# The check of section 4 for every column: the gap between the sum of the items and the total.
 
 # %%
-largest_gap = {}
+gap = {}
 for method in methods:
     check = total_and_item_sum(reconciled, method)
-    largest_gap[method] = check["gap"].abs().max()
+    gap[method] = abs(check["gap"].iloc[0])
 
-pd.Series(largest_gap).round(3).to_frame("largest gap (units)")
+pd.Series(gap).round(3).to_frame("gap (units)")
 
 # %% [markdown]
 # <!-- DRAFT: Graeme to edit -->
 # ### Reading the result
 #
-# The base forecasts are up to about 379,000 units apart. Under all three methods the gap is
-# zero.
+# The base forecasts are about 29,000 units apart. Under all three methods the gap is zero.
 #
 # Run this check on every method you add. The package's `MiddleOut` fails it on this tree in
 # the version used here (1.5.3): the levels above its middle level do not add up.
@@ -277,7 +276,8 @@ pd.Series(largest_gap).round(3).to_frame("largest gap (units)")
 # series for metrics that need a scale.
 #
 # The metric is RMSSE, as in the labs: the root mean squared error of a node, divided by the
-# error of repeating the same week of last year over the training weeks. Lower is better.
+# error of repeating the same week of last year over the training weeks. With one test week,
+# the error of a node is simply the size of its miss. Lower is better.
 
 # %%
 with_actuals = reconciled.merge(test, on=["unique_id", "ds"])
@@ -305,44 +305,69 @@ score_levels("mean")
 # <!-- DRAFT: Graeme to edit -->
 # ### Reading the result
 #
-# * **`BottomUp` leaves the items as they were** (median 0.711) and replaces everything above.
-#   The subclasses gain (0.724 to 0.704) and the total loses (0.94 to 1.21): the sum of the
-#   item forecasts is too high.
-# * **`TopDown` keeps the total** (0.94) and pays for it at the item level, where the median
-#   goes from 0.711 to 0.734 and the mean from 1.25 to 1.39. The split of a good total is not a
-#   good item forecast.
-# * **`MinTrace` is close to `BottomUp`**: best or level with the best from class down, and
-#   1.18 at the total. With `mint_shrink` it trusts the many item forecasts more than the one
-#   total.
-# * No method is best at every level. Reconciliation makes the forecasts agree; which level
-#   gets better depends on which base forecasts were good.
+# * **`BottomUp` leaves the items as they were** (median 0.349) and replaces everything above
+#   with their sums. The total improves (0.121 to 0.079) and the departments get worse (0.346
+#   to 0.384).
+# * **`TopDown` keeps the total** (0.121) and splits it down. The items get worse: the median
+#   goes from 0.349 to 0.374.
+# * **`MinTrace` is the best or level with the best at every level** on the median, and much
+#   the best at the total (0.024).
+# * The differences are small, and this is one week. Reconciliation makes the forecasts
+#   agree; it does not make weak forecasts strong.
 
 # %% [markdown]
 # <!-- DRAFT: Graeme to edit -->
-# ## 8. The total under each method
+# ## 8. One branch, read as a table
+#
+# One subclass and the items under it, with next week's actual sales and every forecast. In
+# each reconciled column, the item rows add up to the subclass row.
 
 # %%
-total_actual = Y_df[Y_df["unique_id"].isin(tags[TOTAL])].set_index("ds")["y"]
-total_forecasts = reconciled[reconciled["unique_id"].isin(tags[TOTAL])].set_index("ds")[methods]
+subclass_nodes = tags["total/department/class/subclass"]
+branch = items_under[subclass_nodes][items_under[subclass_nodes] == 4].index[0]
 
-ax = total_actual.tail(40).plot(color="black", label="actual", figsize=(9, 4))
-total_forecasts.plot(ax=ax, style=["--", "-", "-", "-"])
-ax.set_xlabel("")
-ax.set_ylabel("total (units a week)")
-ax.set_title("The total of the sample: base forecast and three reconciled forecasts")
-ax.legend();
+in_branch = with_actuals["unique_id"].str.startswith(branch)
+table = with_actuals[in_branch].set_index("unique_id")[["y"] + methods]
+table.index = ["subclass"] + [node.split("/")[-1] for node in table.index[1:]]
+print(branch)
+table.round(1)
 
 # %% [markdown]
 # <!-- DRAFT: Graeme to edit -->
 # ### Reading the result
 #
-# * **`TopDown` lies on top of `Base`**: it keeps the forecast of the total, a flat line at
-#   about 8.4 million units a week.
-# * **`BottomUp` and `MinTrace` sit about 0.3 million higher**, where the item forecasts add
-#   up to. Sales in the test window were mostly below both lines, so the lower one scores
-#   better.
-# * Every line is nearly flat. Reconciliation moves the level of a forecast; it does not add
-#   the weekly ups and downs that the base model missed.
+# * **`Base` does not add up**: the four items sum to about 1,014 and the subclass forecast
+#   is 1,019.
+# * **`BottomUp` keeps the item forecasts** and sets the subclass to their sum.
+# * **`TopDown` raises every item by the same share**, about 2.4%. It splits what came down
+#   from the total in proportion to the base forecasts.
+# * **`MinTrace` moves every row a little**, the subclass down and most items up, each by a
+#   different amount.
+# * No method comes close to the 1,157 units sold. All of them start from the same base
+#   forecasts, which were too low for this branch.
+
+# %% [markdown]
+# <!-- DRAFT: Graeme to edit -->
+# ## 9. The total under each method
+#
+# The forecast of the total next to what was sold, and the miss as a share of the actual.
+
+# %%
+total = with_actuals[with_actuals["unique_id"].isin(tags[TOTAL])].iloc[0]
+
+total_table = pd.DataFrame({"forecast": total[methods].astype(float)})
+total_table["actual"] = total["y"]
+total_table["miss"] = total_table["forecast"] - total_table["actual"]
+total_table["miss %"] = 100 * total_table["miss"] / total_table["actual"]
+total_table.round({"forecast": 0, "actual": 0, "miss": 0, "miss %": 2})
+
+# %% [markdown]
+# <!-- DRAFT: Graeme to edit -->
+# ### Reading the result
+#
+# * `TopDown` keeps the base forecast of the total, 1.05% too high.
+# * `BottomUp` gives the sum of the items, 0.69% too high.
+# * `MinTrace` lands between the information from every level, and misses by 0.21% this week.
 
 # %% [markdown]
 # <!-- DRAFT: Graeme to edit -->
