@@ -28,6 +28,28 @@ We think of these changes as **stability guards**. Cleaning fixes the data; the 
 clip are bound rules on what the network sees; and the cap is a forecast rule on what it is
 allowed to say. Together they bind the inputs, the gradients and the forecasts.
 
+**The floor and the clip in plain terms.** Before the network sees a price, each window is
+rescaled: we subtract its median and divide by how much the price usually moves (its spread).
+A product that sits at one price for months has a spread of almost nothing, ≈ 0.0004, and
+dividing an ordinary 20% cut by that gives ≈ 500. The network reads a normal promotion as an
+earthquake.
+
+- **The floor** stops us dividing by almost nothing: the spread is never below 0.01, so the
+  same cut comes out at ≈ 20. Think of a thermometer with a minimum sensitivity: a room that
+  never changes temperature does not get to report a half-degree flicker as a heatwave.
+  Products whose prices really move already have a spread above 0.01 and are untouched.
+- **The clip** is a hard ceiling on what is left: every scaled price input stays within ±50,
+  like a volume limiter that lets normal sound through and cuts only the spikes. It touches
+  ≈ 0.5% of product-weeks; ±10 would have flattened the real price signal of 40% of products.
+- **Why both.** The floor alone lets the rare extreme through. The clip alone would push every
+  small move in a flat-priced product to ±50, so a 2% cut and a 20% cut would look the same.
+  Together, small moves keep their size and only the extremes are capped.
+
+The guards left accuracy where it was (0.567 against 0.562 for clean + floor, inside the noise
+floor) and made training far steadier: every clipped fit ended within 6% of its best
+validation loss, against up to 85% worse without the clip, and the worst forecast fell from
+≈ 2 × 10⁸ to ≈ 300 times the item's largest week.
+
 ## 1. What you need to know first
 **The task.** We forecast weekly unit sales 14 weeks ahead, for ≈ 17,000 products. Each week
 also has inputs that are known in advance, i.e. the planned price and whether a promotion runs.
