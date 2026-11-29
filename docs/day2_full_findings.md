@@ -53,6 +53,16 @@ to ask what a new price would do, and treat neither as a price-response model.
 | SeasonalNaive | 00 | 0.929 | 1.49 | |
 | *implied by the data (elasticity ≈ −3.6)* | | | | *+125%* |
 
+**What "GFM selected" is.** Our tuned Day 2 network, and the one every notebook after 05
+builds on. GFM means global forecasting model: one network trained on all 17,241 products
+together, not one model per product. It is an N-BEATSx (identity, trend, seasonality and
+price/promotion stacks), looking back 14 weeks to forecast 14. Its settings are 05's
+accuracy-optimal trial, its future covariates are `promo`, `discount_depth` and `price_index`,
+and it trains on the oversampled data. From 05c it adds the stability guards: cleaned prices,
+the scaler floor (0.01) and the input clip (±50) (`docs/stability_choices.md`). In 11 and on
+the shared board it is the mean of three seeds. Its median RMSSE is close to the foundation
+models', but its sample WAPE is not (0.399): see *Every series, not just the sample*.
+
 On the held-out half, the average of the top three (t0-gamma, Chronos-2, Timestral) scores
 0.495, against 0.507 for t0-gamma alone: the only ensemble that beats the best single model
 by more than the noise floor.
@@ -174,6 +184,24 @@ the effect with the same trained models and three test-window price plans:
 | t0-gamma | +30% | 89% |
 | LightGBM | +28% | 98% |
 | implied by the data | +125% | |
+
+**Which model responds best to price.** The like-for-like comparison is 07b's one-week 20% cut
+on the same 680 products, with every input rebuilt:
+
+| Model | Median elasticity | Median lift | Right direction | Lift meets the bar |
+|---|---|---|---|---|
+| **GFM selected (05c)** | **−1.82** | **+50%** | **99.7%** | **98%** |
+| Timestral | −1.82 | +50% | 89.6% | 82.5% |
+| Chronos-2 | −1.43 | +37% | 91.2% | 80.9% |
+| t0-gamma | −1.19 | +30% | 90.7% | 78.5% |
+| *implied by the data* | *≈ −3.6* | *+125%* | | |
+
+An elasticity of −1.82 means a 10% cut lifts forecast sales by about 18%. *Right direction* is
+the share of products where the cut raises the forecast; *meets the bar* is the share whose
+lift clears 07's threshold. The GFM wins: Timestral matches it on average, but about 1 product
+in 10 moves the wrong way, against 1 in 300 for the GFM. The stability guards did not cost
+response: 05's GFM without them gives −1.79, and clean + floor without the clip −1.91.
+LightGBM's price-only sweep in 04 gives −0.67, on a different probe, so it is not in the table.
 
 - Every model is right-signed but too weak; the best gives back about 40% of the lift the data
   imply.
