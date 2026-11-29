@@ -51,7 +51,7 @@ from scipy.sparse.linalg import LinearOperator
 
 CODE_FULL = Path(__file__).resolve().parent
 ROOT = CODE_FULL.parents[1]
-sys.path.insert(0, str(ROOT / "day2_neural" / "v1" / "code"))
+sys.path.insert(0, str(CODE_FULL))
 
 import bootcamp as bc  # noqa: E402  (the shared Day 2 harness; needs the path above)
 
@@ -295,6 +295,220 @@ def median_board(upto: str | None = None) -> pd.DataFrame:
 def per_series(metrics: pd.DataFrame, metric: str = "rmsse") -> pd.DataFrame:
     """Wide frame of one metric: index ``unique_id``, one column per model."""
     return metrics[metrics["metric"] == metric].drop(columns="metric").set_index("unique_id")
+
+
+# ============================================================================
+# THE MODEL GUIDE (what each board model is)
+# ============================================================================
+
+_PRICE3 = "promo, discount_depth, price_index (known for the 14 forecast weeks)"
+_STATICS = "statics: log mean sales, share of zero weeks, share of promo weeks"
+_NBEATSX_NET = ("N-BEATSx: 14 input weeks, 14 forecast weeks, four stacks (identity, trend, "
+                "seasonality, exogenous) of 2 blocks, 2×512 MLPs, robust scaler per window")
+_GFM_FIT = "Every series (≈17,000), 11,718 steps (≈174 visits per series), mean of 3 seeds."
+_GFM_05 = ("N-BEATSx with 05's settings (1 block per stack, dropout 0.10, learning rate "
+           "5.5e-4), CPI-deflated prices and oversampled discount series")
+_ZERO_SHOT = ("Not trained here (zero-shot). Each series' full history is the context; "
+              "forecasts the 2,000 evaluation series.")
+
+# model -> (family, notebook, what it is, training, inputs). Keys are the board's names.
+MODEL_GUIDE = {
+    "Naive": (
+        "Baseline", "00", "Repeats the last observed week for all 14 weeks.",
+        "Nothing is fitted; each series on its own.", "Sales history only."),
+    "SeasonalNaive": (
+        "Baseline", "00",
+        "Repeats the same week one year (52 weeks) earlier. The yardstick: a model that "
+        "cannot beat it on the median is not yet useful.",
+        "Nothing is fitted; each series on its own.", "Sales history only."),
+    "AutoETS": (
+        "Baseline", "00",
+        "Exponential smoothing, with the error and trend form chosen automatically for each "
+        "series. No yearly season: ETS cannot carry a 52-week one.",
+        "One small model per series, fitted on that series alone.", "Sales history only."),
+    "LightGBM": (
+        "Baseline", "00",
+        "Gradient-boosted trees, one global model for all series (400 trees, 63 leaves, "
+        "learning rate 0.05). The strongest Day 1 model. Forecasts one week at a time, "
+        "feeding its own forecasts back in as lags.",
+        "Every series (≈17,000), one fit; sales standardised per series.",
+        "Lags 1, 2, 4, 13 and 52; 4- and 13-week rolling means; month and week; promo, "
+        "sale_price, discount_depth, price_ratio_to_rolling_mean (cleaned prices)."),
+    "NBEATSx_off_mean": (
+        "N-BEATSx", "01",
+        _NBEATSX_NET + ". Trained with the library defaults: MAE loss, step decay, no "
+        "gradient clipping, final weights, no target shift. A few series explode, which is "
+        "why its mean is huge.",
+        _GFM_FIT, _PRICE3 + "; " + _STATICS + "."),
+    "NBEATSx_recipe_mean": (
+        "N-BEATSx", "01",
+        "The same network as NBEATSx_off, trained with the recipe: Huber loss, 5% warm-up "
+        "then three halvings of the learning rate, gradient clip 1.0, the best weights on "
+        "the last 14 training weeks kept, target shifted by +1.",
+        _GFM_FIT, _PRICE3 + "; " + _STATICS + "."),
+    "NHITS_recipe_mean": (
+        "NHITS", "01",
+        "NHITS (the original lab's model: blocks that read the history at several "
+        "resolutions) with its default architecture and the same training recipe.",
+        _GFM_FIT, _PRICE3 + "; " + _STATICS + "."),
+    "NBEATSx_tuned": (
+        "N-BEATSx", "02",
+        "The best cell of a 12-cell grid (blocks 1 or 2, MLP width 256 or 512, three "
+        "learning rates), chosen on validation. The best cell was the starting one, so the "
+        "forecasts equal NBEATSx_recipe_mean.",
+        _GFM_FIT + " Each grid cell was scored on the validation window with 3 seeds.",
+        "As NBEATSx_recipe_mean."),
+    "NBEATSx_cal_hier": (
+        "N-BEATSx", "03",
+        "The recipe model with calendar and hierarchy inputs added. It lost to the plain "
+        "model on validation, so these inputs are not carried forward; it is on the board "
+        "for comparison.",
+        _GFM_FIT,
+        "As NBEATSx_recipe_mean, plus week-of-year sine/cosine (2 pairs), four event flags "
+        "(Easter, Anzac Day, Mother's Day, Christmas) and the department as a static."),
+    "NBEATSx_A_features_mean": (
+        "N-BEATSx", "04",
+        "Price arm A: 03's chosen features with nothing added, so the forecasts equal "
+        "NBEATSx_recipe_mean. The reference for arms B and C.",
+        _GFM_FIT, "As NBEATSx_recipe_mean (raw prices)."),
+    "NBEATSx_B_cpi_mean": (
+        "N-BEATSx", "04",
+        "Price arm B: arm A with prices divided by the CPI deflator before the price inputs "
+        "are built, so inflation does not look like a price rise.",
+        _GFM_FIT, "As arm A, with deflated prices."),
+    "NBEATSx_C_cpi_over_mean": (
+        "N-BEATSx", "04",
+        "Price arm C: arm B plus oversampling. Series with real discount weeks (a cut of at "
+        "least 10% against the 4-week mean price) get extra copies in training (up to 15), "
+        "so the model sees more price moves. Chosen on validation for 05.",
+        _GFM_FIT + " Copies are training rows only.", "As arm B."),
+    "GFM_selected": (
+        "GFM (N-BEATSx)", "05",
+        "05's model: arm C's data with settings from a two-objective Optuna search "
+        "(accuracy and price response, 30 trials × 3 seeds on validation). The "
+        "accuracy-optimal trial: 1 block per stack, dropout 0.10, learning rate 5.5e-4.",
+        _GFM_FIT, _PRICE3 + ", deflated; " + _STATICS + "."),
+    "GFM_synthetic": (
+        "GFM (N-BEATSx)", "05b",
+        "05's model with synthetic discounts: two one-week price cuts (10–30% deep) planted "
+        "in each oversampled copy, each with a known sales lift. Experimental; the "
+        "validation rule kept 05.",
+        _GFM_FIT + " Original series are untouched; only the copies get planted weeks.",
+        "As 05's model."),
+    "GFM_floor": (
+        "GFM (N-BEATSx)", "05c",
+        _GFM_05 + ". The robust scaler's spread is floored at 0.01, so a price cut after a "
+        "quiet window cannot become hundreds of scaled units.",
+        _GFM_FIT, "As 05's model (raw prices)."),
+    "GFM_clean": (
+        "GFM (N-BEATSx)", "05c",
+        _GFM_05 + ". Prices are cleaned first: placeholders (≤ 0.05) and prices more than "
+        "6× above or below the item's usual price are replaced from the weeks around them.",
+        _GFM_FIT, "As 05's model, with cleaned prices."),
+    "GFM_clean_floor": (
+        "GFM (N-BEATSx)", "05c", _GFM_05 + ". Cleaned prices and the scaler floor (0.01).",
+        _GFM_FIT, "As 05's model, with cleaned prices."),
+    "GFM_clean_floor_clip": (
+        "GFM (N-BEATSx)", "05c",
+        _GFM_05 + ". Three stability fixes: cleaned prices, the scaler's spread floored at "
+        "0.01, and scaled inputs clipped at ±50. Forecasts are also capped at 3× the item's "
+        "largest training week. This is the selected GFM that 06–12 build on.",
+        _GFM_FIT, "As 05's model, with cleaned prices."),
+    "GFM_cluster_static": (
+        "GFM (N-BEATSx)", "06",
+        "The selected GFM with each series' cluster added as one-hot statics. The 5 clusters "
+        "come from k-means on 7 training-week features (volume, zero share, variability, "
+        "promo and discount share, trend, yearly autocorrelation).",
+        _GFM_FIT, "As the selected GFM, plus 5 cluster statics."),
+    "GFM_per_cluster": (
+        "GFM (N-BEATSx)", "06",
+        "Five separate GFMs, one per cluster, each with the selected GFM's settings and "
+        "trained only on its own cluster's series.",
+        "Each model on its cluster (1,926 to 7,164 series), steps scaled to its size, mean "
+        "of 3 seeds.",
+        "As the selected GFM."),
+    "Chronos2_zs": (
+        "Foundation model", "07",
+        "Chronos-2 (amazon/chronos-2, Apache-2.0), a pretrained transformer used as it "
+        "comes.",
+        _ZERO_SHOT, "Sales history only."),
+    "Chronos2_zs_cov": (
+        "Foundation model", "07",
+        "Chronos-2 with covariates. It reads how each series' sales moved with its own "
+        "price and promotion history, in context, with no training.",
+        _ZERO_SHOT, _PRICE3 + ", cleaned and deflated."),
+    "Timestral_zs_cov": (
+        "Foundation model", "07b",
+        "Timestral (mistralai/Timestral-209M), a pretrained model with the developers' "
+        "recommended settings. Its weights are not free for commercial use above $20M "
+        "monthly revenue.",
+        _ZERO_SHOT, _PRICE3 + ", cleaned and deflated."),
+    "T0gamma_zs_cov": (
+        "Foundation model", "07b",
+        "t0-gamma (theforecastingcompany/t0-gamma, Apache-2.0), a pretrained model with "
+        "the developers' recommended settings (forecasts snapped to whole units).",
+        _ZERO_SHOT, _PRICE3 + ", cleaned and deflated."),
+    "HIER_GFM_BottomUp": (
+        "GFM (N-BEATSx)", "08",
+        "The item level of the reconciled hierarchy (total, department, class, subclass, "
+        "item). Items come from the selected GFM, clipped at 0 and capped at 3× the item's "
+        "largest training week; the levels above use ETS. Bottom-up was the chosen method, "
+        "which leaves the items as they are.",
+        "The saved selected GFM, one seed (not the 3-seed mean).", "As the selected GFM."),
+    "GFM_quantile": (
+        "GFM (N-BEATSx)", "09",
+        "The selected GFM's settings trained with a multi-quantile loss, to give 80% and "
+        "95% intervals directly. The board row is its median forecast.",
+        "Every series (≈17,000), 11,718 steps, one seed.", "As the selected GFM."),
+    "ENS_mean_all": (
+        "Ensemble", "10",
+        "The mean of every single model's forecast (negatives set to 0). One exploding "
+        "member is enough to ruin its mean score.",
+        "Nothing is fitted.", "The single models' forecasts."),
+    "ENS_median_all": (
+        "Ensemble", "10",
+        "The median of every single model's forecast, week by week. Robust to one bad "
+        "member.",
+        "Nothing is fitted.", "The single models' forecasts."),
+    "ENS_mean_top3": (
+        "Ensemble", "10",
+        "The mean of the three models with the lowest median RMSSE on a random half of the "
+        "series (here the three foundation models with covariates).",
+        "The top 3 are chosen on half the series; quote the score on the other half.",
+        "Three single models' forecasts."),
+    "ENS_gfm_lightgbm": (
+        "Ensemble", "10",
+        "The mean of the selected GFM and LightGBM: the research's pairing of its best "
+        "price-response model with its most accurate one.",
+        "Nothing is fitted.", "Two single models' forecasts."),
+    "SEL_by_class": (
+        "Selection", "10",
+        "For each sales class, the single model with the lowest median RMSSE on a random "
+        "half of the series. Picks one model per class instead of averaging.",
+        "Chosen on half the series; quote the score on the other half.",
+        "The single models' forecasts."),
+}
+GUIDE_COLUMNS = ["family", "notebook", "what it is", "training", "inputs"]
+
+
+def model_guide(models=None, names: dict | None = None) -> pd.DataFrame:
+    """What each model is: one row per model, in the order given (default: every model).
+
+    ``names`` maps a column's name in the calling notebook to its board name, for columns a
+    notebook renames (10 calls 05's model ``GFM_05``). A model with no entry gets empty cells.
+    """
+    names = names or {}
+    models = list(MODEL_GUIDE) if models is None else list(models)
+    empty = ("",) * len(GUIDE_COLUMNS)
+    rows = [MODEL_GUIDE.get(names.get(m, m), empty) for m in models]
+    return pd.DataFrame(rows, index=pd.Index(models, name="model"), columns=GUIDE_COLUMNS)
+
+
+def show_text_table(table: pd.DataFrame):
+    """``table`` styled for reading: long text wraps and is left-aligned, numbers to 3 dp."""
+    cell = {"text-align": "left", "white-space": "normal", "vertical-align": "top"}
+    heading = [{"selector": "th", "props": [("text-align", "left"), ("vertical-align", "top")]}]
+    return table.style.format(precision=3).set_properties(**cell).set_table_styles(heading)
 
 
 # ============================================================================

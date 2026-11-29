@@ -6,7 +6,7 @@ Notes for anyone (person or coding agent) editing these notebooks.
 A full-data version of the Day 2 labs. Each notebook trains on **every eligible series** (≈17,241) and scores on the **fixed 2,000-series evaluation sample** used by `day2_neural/code`. Each one builds on the config written by the one before. The research behind the choices is summarised in `docs/gfm_learnings.md`.
 
 ## Ground rules
-- **`day2_neural/v1/code/` is read-only** (it was `day2_neural/code/` before the v1 update). `bootcamp.py` is imported, never edited. `gd_helpers.py` points its paths at `results/day2_full/`; nothing is ever written to `results/day2/`.
+- **`bootcamp.py` is the Day 2 harness**, copied here from the archived v1 labs (`day2_neural/archived/v1/code/`), so this folder stands alone. It is imported, never edited: only its default paths were changed, to the repo root. `gd_helpers.py` points its paths at `results/day2_full/`; nothing is ever written to `results/day2/`.
 - **Same evaluation.**
   - Score with `gd.record` / `gd.score`. They restrict `bc.record` / `bc.score` to the eval ids.
   - Sort and discuss the board by **median** RMSSE, with the mean alongside.
@@ -61,6 +61,13 @@ A full-data version of the Day 2 labs. Each notebook trains on **every eligible 
   setup (the price covariates) was fixed before the results and goes on the board; the
   other setups stay in 07b's tables. Timestral's weights are not free for commercial use
   above $20M monthly revenue.
+- **TimeCopilot (07c).** 07c runs the same three models as 07b through TimeCopilot
+  (`model.forecast(df, h, X_df=...)`), with no comparison against 07. It needs torch >= 2.10,
+  so it has its own dependency group, `timecopilot`, which conflicts with the default `labs`
+  group (torch 2.6.0): `uv sync --no-default-groups --group timecopilot` switches the `.venv`
+  to 07c, `uv sync` switches it back. It is not in `run_gpu.sh`. Its board rows end in `_tc_cov` (lab `07c timecopilot`); no later notebook
+  reads its config, tables or forecasts. Keep `Float32History`: TimeCopilot otherwise reads
+  the history as bfloat16 for Timestral and t0.
 - **All series (11).** 11 rescores the main models on all 17,238 scorable series and writes
   its own board (`leaderboard_all_series.csv`) and forecasts (`results/day2_full/all_series/`),
   never `forecasts/` (10 would read them). Every model there is capped at 3× the item's
@@ -82,7 +89,7 @@ A full-data version of the Day 2 labs. Each notebook trains on **every eligible 
 # CPU smoke test (tiny panel, few steps; writes results/day2_full_smoke):
 GD_SMOKE=1 GD_TRAIN=1 BOOTCAMP_ACCELERATOR=cpu jupyter nbconvert --to notebook --execute <nb>.ipynb --output /tmp/smoke.ipynb
 # Unit tests:
-GD_SMOKE=1 python -m pytest day2_neural/code_full/tests -q
+GD_SMOKE=1 uv run --project day2_neural/code_full pytest day2_neural/code_full/tests -q
 ```
 See `docs/progress.md` for the GPU commands.
 
@@ -102,6 +109,7 @@ Every notebook reads the config(s) before it and writes its own to `results/day2
 | `05c_price_clean` | 05c | as `05_selected`, plus ★`price_clean` (`k`, `floor`: `gp.clean_prices`), `scale_floor`, `replaced`, `recommended` (`"clean"`, `"clean_floor"` or `"05"`), `cap_kept`, `checks`, `valid`, `explosions`, `test_scores`, `test_response`, `runs`, `forecasts`, `forecast_column` |
 | `05c_input_clip` | 05c | as `05c_price_clean`, plus `input_clip` (50: `gd.floor_robust_scaler(model, floor, clip=)`), `recommended` (the rule's pick: `"clean_floor"`), ★`use` (`"clean_floor_clip"`: carried forward, `chosen_by`, `choice_reason`), `saved_model` (`05c_selected`), `checks`, `valid`, `explosions`, `test_scores`, `test_response`, `runs`, `forecasts`, `forecast_column` |
 | `07b_new_foundation` | 07b | `models`, `setups`, `main_setup`, `board_columns`, `chronos_gap_to_07`, `median_rmsse_valid` / `median_rmsse_test` (model → setup), `wilcoxon`, `hard_weeks`, `history`, `probes`, `calendar`, `headline`, `pairs`, `seconds`, `licences` |
+| `07c_timecopilot` | 07c | as `07b_new_foundation` without `chronos_gap_to_07`; `probes`, `calendar` and `board_columns` cover all three models |
 | `06_clusters`, `07_foundation`, `08_reconcile`, `09_intervals`, `10_final` | 06–10 | free-form, documented in the notebook |
 | `11_all_series` | 11 | `models`, `cap`, `repeat_check`, `scores_all`, `scores_sample`, `scores_all_no_cap`, `versus_v1`, `left_out` |
 | `12_price_plan` | 12 | `plans` (`realized`, `no_fingerprint`, `no_change`), `share_changed`, `check_realized_vs_board`, `median_rmsse` per model and plan, `fingerprint_matters`, `scores`. Report only |

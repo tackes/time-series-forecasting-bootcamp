@@ -101,6 +101,39 @@ R.median().sort_values().round(3)
 
 # %% [markdown]
 # <!-- DRAFT: Graeme to edit -->
+# ### What each model is
+#
+# The guide below has one row per model, best median first. The text lives in
+# `gd.MODEL_GUIDE`.
+#
+# | Column | What it says |
+# |---|---|
+# | `family` | baseline, N-BEATSx, GFM (the tuned N-BEATSx), foundation model or ensemble |
+# | `notebook` | the notebook that fitted it and put it on the board |
+# | `what it is` | the model, and the one thing that sets it apart from the row it builds on |
+# | `training` | which series it learnt from, and how many seeds are averaged |
+# | `inputs` | what it reads besides the sales history |
+#
+# Three things to keep in mind when reading it:
+#
+# * **Names ending in `_mean`** are the average forecast of 3 seeds. A GFM (global forecasting
+#   model) is one network trained on every series at once.
+# * **Each N-BEATSx and GFM row changes one thing** from an earlier row, so the rows read as
+#   a chain: 01 recipe → 02 tuning → 03 calendar → 04 price arms → 05 search → 05c stability.
+# * **`GFM_selected` is the model that 06–12 build on.** Here that is 05c's (cleaned prices,
+#   scaler floor, input clip, capped); 05's own model is `GFM_05`.
+
+# %%
+guide_names = {}
+if replaced_05:                       # this notebook's names -> the board's names
+    guide_names = {"GFM_05": "GFM_selected", "GFM_selected": selected_cfg["forecast_column"]}
+by_median = list(R.median().sort_values().index)
+guide = gd.model_guide(by_median, names=guide_names)
+guide.insert(0, "median_rmsse", R.median())
+gd.show_text_table(guide)
+
+# %% [markdown]
+# <!-- DRAFT: Graeme to edit -->
 # ## 2. Pairwise win rates
 #
 # The win matrix: cell (row A, column B) is the share of series where A has the lower RMSSE.
@@ -246,6 +279,7 @@ ens["SEL_by_class"] = clipped[top3[0]]
 for sale_class, model in class_choice.items():
     ens.loc[cls == sale_class, "SEL_by_class"] = clipped.loc[cls == sale_class, model]
 ens_models = bc.model_columns(ens)
+gd.show_text_table(gd.model_guide(ens_models))
 
 # %%
 both = fc.merge(ens, on=["unique_id", "ds"])
@@ -280,10 +314,52 @@ gd.median_board("10")
 # <!-- DRAFT: Graeme to edit -->
 # ## 6. Price response next to accuracy
 #
-# An accurate model can still respond the wrong way to price. Notebooks 04, 05 and 05b report
-# the response with the same numbers every time: the median arc elasticity at ±20%, the share
-# of series that respond the wrong way (perverse), the share that are flat, and how many series
-# could be measured. This cell gathers those reports from the configs.
+# An accurate model can still respond the wrong way to price. Notebooks 04, 05 and 05b
+# measured the response with a **price sweep**, and saved the result in their configs. This
+# cell gathers those reports.
+#
+# **How the sweep works.** Forecast the 14 test weeks three times: at the planned prices, with
+# `price_index` 20% lower in every week, and 20% higher. Nothing else changes. Add up each
+# series' forecast units, then
+#
+# > elasticity = (units at +20% − units at −20%) ÷ their average ÷ 0.4
+#
+# An elasticity of −1 means a 1% lower price gives about 1% more units; −2 gives about 2%
+# more. It is measured on the 680 evaluation series that sell enough to measure (classes A–I,
+# at least 3 units a week).
+#
+# **The columns.**
+#
+# | Column | Meaning | Good looks like |
+# |---|---|---|
+# | `median_e20` | the median series' elasticity at ±20% | negative; the data's own is ≈ −3.6 |
+# | `share_perverse` | share of series above 0: a price cut *lowers* the forecast | near 0 |
+# | `share_flat` | share with elasticity within ±0.05 of 0: the model ignores price | near 0 |
+# | `n_estimable` | series whose forecast moved at all, out of 680 | 680 |
+# | `invariance` | median elasticity at the smallest move ÷ at ±20% | near 1 |
+#
+# `invariance` asks whether the response per 1% is the same for small and large moves. Above
+# 1, the forecast reacts more per 1% to a small move than to a large one (it saturates);
+# below 1, the reverse.
+#
+# **The rows.** `config` is the notebook's config file and `path` is where the report sits
+# inside it. The same model can appear several times, on different windows.
+#
+# | `config` | `path` | What was measured |
+# |---|---|---|
+# | `04_price` | `elasticity/<arm>` | a price arm of 04 (A, B or C) on the **test** window |
+# | | `elasticity/A_features (compound)` | arm A with `discount_depth` moved as well |
+# | | `elasticity/LightGBM` | LightGBM, swept the same way, test window |
+# | | `elasticity_valid/<arm>` | the same arms on the **validation** window: what 04 chose with |
+# | `05_selected` | `(top level)` | 05's chosen model, test window |
+# | `05b_synthetic` | `(top level)` | the same number, carried over from 05's config |
+# | | `valid/05`, `valid/05b` | 05 and 05b on validation: what 05b's rule chose with |
+# | | `test_response/05`, `test_response/05b` | 05 and 05b on test, median only |
+# | | `elasticity/05 selected`, `elasticity/05b synthetic` | 05 and 05b on test, the full report |
+#
+# A row with only `median_e20` filled is a notebook that saved the median alone. Every number
+# is a 3-seed mean. Compare rows on the **same window**; a validation row next to its test row
+# shows whether the response carried over.
 
 # %%
 def find_reports(obj, path: str = "") -> list[dict]:
@@ -312,8 +388,18 @@ reported.round(3)
 # <!-- DRAFT: Graeme to edit -->
 # Where a notebook kept its per-series sweeps, we recompute the report from the seed-mean
 # sweep, so every model is measured the same way. Each board model is paired with the runs (or
-# table) its sweeps came from. The strength chart (F6) then shows, per model, the share of
-# series in each band, from highly elastic to perverse.
+# table) its sweeps came from. This second table is indexed by board model and is the one to
+# quote; the first is the notebooks' own record.
+#
+# The strength chart (F6) then shows, per model, the share of series in each band:
+#
+# | Band | Elasticity | A 20% cut gives about |
+# |---|---|---|
+# | Highly elastic | below −3 | more than +100% units |
+# | Elastic | −3 to −1 | +25% to +100% |
+# | Inelastic | −1 to −0.05 | up to +25% |
+# | Flat | −0.05 to 0 | nothing |
+# | Perverse | above 0 | fewer units |
 
 # %%
 def sweep_sources() -> dict:
@@ -379,10 +465,25 @@ else:
 # <!-- DRAFT: Graeme to edit -->
 # ### Reading the result
 #
-# * Compare the GFM's median elasticity (≈ −1.36; 05's ≈ −1.28) with the empirical ≈ −3.6
-#   on this data.
+# * **Sign first.** Every model's median is negative, and under 2% of series are perverse.
+#   No model here responds the wrong way.
+# * **Then the flat share.** Arm A leaves ≈ 16% of series flat. With deflated prices (arm B)
+#   that falls to ≈ 1%, and the median goes from ≈ −0.60 to ≈ −1.13. Oversampling (arm C) adds
+#   a little more (≈ −1.25). The data change did more than any tuning after it.
+# * **Then the size.** Compare the GFM's median elasticity (≈ −1.36; 05's ≈ −1.28) with the
+#   empirical ≈ −3.6 on this data: right direction, about a third of the strength. The gaps
+#   between 05, 05b (≈ −1.34) and the selected GFM are small next to that shortfall.
 #   The research's −0.4 to −0.7 came from a different panel
 #   [100k set] and is not the target here.
+# * **Validation against test.** Arm C reads ≈ −1.33 on validation and ≈ −1.25 on test, so
+#   here the response carried over.
+# * **Do not mix sweep types.** The compound row for arm A (≈ −0.94) is stronger than its
+#   plain row (≈ −0.60) only because two inputs moved. Compare it with nothing else.
+# * **In the chart**, a good model has most series in the elastic bands and almost none in
+#   flat or perverse. A wide inelastic band means the model reads price but underreacts.
+# * **What the sweep is for.** It moves one input for 14 weeks, which no shop does. Read it as
+#   a check that the model uses price at all. For "what does a discount week do?", use the
+#   probes in the next table.
 # * If LightGBM appears, expect a response that shrinks as the shock grows and goes flat
 #   outside the prices it has seen: an artefact of tree splits, not of demand (§5).
 # * Remember the research's sharpest negative result: elasticity tuned on one window did not
@@ -396,22 +497,53 @@ else:
 #
 # The sweep above moves `price_index` alone, over all 14 weeks. A planner asks a different
 # question: *what happens in a week we run a 20% discount?* So every model that can be asked is
-# probed the same way (phase 7b, `gp.price_probes` and `gp.promo_calendars`): the price falls
-# and every input built from it is rebuilt, as in a real discount week.
+# probed the same way (phase 7b, `gp.price_probes` and `gp.promo_calendars`).
 #
-# | Column | What it measures |
+# **The words.**
+#
+# | Word | Meaning |
 # |---|---|
-# | `e20 (sweep)` | sweep's median arc elasticity at ±20%, `price_index` alone (04–05) |
-# | `cut20 e`, `cut20 lift` | one-week 20% cut, test week 5, inputs rebuilt (the headline) |
-# | `cut20+promo lift` | the same cut with the promotion flag on as well |
-# | `right sign` | share of cuts that lift sales, random promotion calendars |
-# | `lift 10/20/30%` | median lift in the cut week, random calendars, by cut depth |
+# | **sweep** | the test of the section above: one input (`price_index`) moved ±20% in all 14 weeks |
+# | **cut** | a one-week price cut. The price falls in one forecast week and returns the week after |
+# | **inputs rebuilt** | every input made from the price (`discount_depth`, the ratio to the 4-week mean) is recomputed, as a real discount week has them |
+# | **lift** | forecast units in the cut week with the cut ÷ without it, minus 1. +0.50 means 100 units become 150 |
+# | **elasticity (`e`)** | the lift restated per 1% of price, so cuts of different depths compare. −2 means about 2% more units per 1% off |
+# | **right sign** | a cut that raises the forecast (or a price rise that lowers it) |
+# | **calendar** | a random promotion plan: up to 3 one-week cuts per series, at least 3 weeks apart, each 10–30% deep, in ordinary weeks (no event, no planned promotion). 5 plans per series |
 #
-# The GFM rows are 3-seed means (05 and 05b refitted in 05b; the selected GFM from 05c's
-# test fits); Chronos-2 comes from 07, Timestral and
-# t0-gamma from 07b, LightGBM from 04. A model whose probe tables are missing is left out.
-# The last rows are references: the lift the data's own elasticity implies, and the lift 05b
-# planted in its training copies.
+# **The columns.**
+#
+# | Column | The question it answers | From |
+# |---|---|---|
+# | `median RMSSE` | how accurate is the model? (lower is better) | section 3 |
+# | `e20 (sweep)` | does the model use price at all? Median elasticity from the sweep; empty for models that were not swept | section 6 |
+# | `cut20 e` | **the headline**: elasticity for a 20% cut in test week 5 alone (the first week after the Easter, Anzac Day and Mother's Day weeks), inputs rebuilt | fixed probe |
+# | `cut20 lift` | the same cut as a lift: how much more does the model forecast that week? | fixed probe |
+# | `cut20+promo lift` | and if the promotion flag is switched on that week too? | fixed probe |
+# | `right sign` | of all the random calendar cuts, what share raise the forecast? 1.0 is every cut | calendars |
+# | `lift 10%`, `20%`, `30%` | median lift in the cut week, by depth of cut. Does a deeper cut sell more? | calendars |
+#
+# All medians are over series (fixed probe) or over cuts (calendars).
+#
+# **The rows.** One per model that could be probed. The GFM rows are 3-seed means (05 and 05b
+# refitted in 05b; the selected GFM from 05c's test fits); Chronos-2 comes from 07, Timestral
+# and t0-gamma from 07b, LightGBM from 04. A model whose probe tables are missing is left out.
+# The last two rows are **references, not models**:
+#
+# * `implied by the data`: the lift a 20% cut would give if sales followed the elasticity
+#   measured from the sales history (≈ −3.6): (1 − 0.2)^−3.6 − 1 ≈ +125%. This is the target.
+# * `planted in 05b's copies`: the lift 05b wrote into its synthetic discount weeks (+60% at
+#   20%). A model that learnt them perfectly would show this.
+#
+# **How to read one row.** Take `GFM_selected`: for a week at 20% off it forecasts ≈ +50%
+# (`cut20 lift`), so 100 units become 150; with the promotion flag on, ≈ 163. The data implies
+# ≈ 225. Nearly every random cut raises its forecast (`right sign` ≈ 0.99), and deeper cuts
+# give more (≈ +24%, +59%, +102%). So its response has the right direction and shape, and
+# under half the size.
+#
+# `cut20 lift` and `lift 20%` need not match: the first is one fixed week, the second is
+# random weeks with other cuts nearby. `cut20 e` and `e20 (sweep)` differ for a different
+# reason: the cut rebuilds every price input, the sweep moves one.
 
 # %%
 def probe_sources() -> dict:
@@ -479,10 +611,14 @@ gplt.plot_lift_by_depth(lift_curves, references=references,
 # <!-- DRAFT: Graeme to edit -->
 # ### Reading the result
 #
-# * Read `cut20 lift` against the reference rows. How much of the lift the data implies does
-#   each model forecast for a one-week 20% discount?
-# * `right sign` near 1 means nearly every cut lifts the forecast. A model can be right-signed
-#   everywhere and still far too weak: the depth chart shows by how much.
+# * **Start with `cut20 lift`**, against the reference rows. How much of the lift the data
+#   implies does each model forecast for a one-week 20% discount?
+# * **Then `right sign`.** Near 1 means nearly every cut lifts the forecast. Below ≈ 0.9, one
+#   cut in ten lowers it: check before using the model to plan a single promotion.
+# * **Then the three `lift` columns**, left to right. They should rise with the depth. A model
+#   can be right-signed everywhere and still far too weak: the depth chart shows by how much.
+# * **In the chart**, each solid line is a model; the two dashed lines are the data and 05b's
+#   planted lift. A model whose line lies below the data's underestimates promotions.
 # * The most accurate model need not have the most believable response. A model used to plan
 #   promotions should be good on both.
 # * On this run, every model is right-signed and every model is too weak. For a one-week 20%
