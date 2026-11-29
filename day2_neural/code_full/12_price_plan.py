@@ -254,7 +254,7 @@ scores.set_index(["model", "plan"]).round(3)
 #   and `no_change`. That is the value a production price plan gives us, and it is most of what
 #   the covariates were credited with.
 # * **Without any future price** every model scores 0.65–0.69, level with the best Day 1
-#   LightGBM that uses no future information (0.664 on the same series and window).
+#   LightGBM that uses no future information (0.671 on the same series and window).
 # * The GFM here is the saved first seed (0.526), the one with the remaining blow-up, which
 #   explains its WAPE.
 #

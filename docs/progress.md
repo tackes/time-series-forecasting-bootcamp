@@ -388,3 +388,16 @@ forecasts exactly). Four covariate setups; the main one (`price`: `promo`, `disc
 - **Not done:** 07, 07b and 08–11 are left for a separate edit, tags included. Their figure links still
   point at `../slides/img/`, which moved with the v1 update; 00–06 now use
   `../slides_full/img/`.
+
+## Shared board (29 Nov)
+
+- **Day 1 update merged** from `main`: new information tiers (`history` to `leakage_diagnostic`),
+  eight Day 2 benchmarks, forecast `coverage` on the shared leaderboard. Day 1 only; no Day 2
+  code touched.
+- **11, section 9:** the final models on the shared board (`shared.leaderboard.leaderboard`),
+  next to Day 1's benchmarks, written to `results/day2_full/leaderboard_shared.csv`. No
+  refitting: it scores 11's saved forecasts on the 2,000-series sample. Models with
+  `discount_depth` and `price_index` are tiered `leakage_diagnostic`, following the Day 1 rule
+  on realized-price covariates. Interval coverage from 09 is joined for `GFM_quantile`.
+- **Day 1's best no-future model** is now `lgbm_l1_hist_drivers` (median RMSSE 0.671, was 0.664);
+  12 and the findings doc updated.

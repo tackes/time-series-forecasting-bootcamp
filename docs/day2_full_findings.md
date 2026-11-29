@@ -89,7 +89,7 @@ training week, as in 08. Before 05c, the selected GFM scored 0.540 / WAPE 0.258 
 ## Against Day 1, and the price "leak" (12)
 The Day 1 benchmarks use the same 2,000 series and test window, and score identically through
 our code (Naive 0.771, SeasonalNaive 0.929 both ways). Day 1's best model that uses no future
-information (`lgbm_l1_cat_price_response`) scores 0.664, and ours, given the future price plan,
+information (`lgbm_l1_hist_drivers`) scores 0.671, and ours, given the future price plan,
 0.50–0.57. The Day 1 framework treats realized future prices as leaky, because a week with no
 sales is recorded at exactly the regular price (85% of zero-sale test weeks). Being at the
 regular price makes a zero more likely, but it does not tell us what demand is, so 12 measures
@@ -106,7 +106,7 @@ the effect with the same trained models and three test-window price plans:
 - **The fingerprint is worth about one noise floor** (0.005–0.008) and changes no ranking.
 - **Knowing the price is worth 0.11–0.15.** That is what a production price plan supplies, and
   it is most of the covariates' value. Without any future price, every model is level with Day
-  1's best (0.65–0.69 against 0.664).
+  1's best (0.65–0.69 against 0.671).
 - In production we are given a planned price that is close to the realized one, so
   `no_fingerprint` is the honest Day 2 number, ≈ 0.005–0.008 above the board.
 
