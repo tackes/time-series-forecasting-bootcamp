@@ -21,7 +21,7 @@ For a coding agent (or person) picking up the Day 2 `code_full` work on the Linu
   - The `<!-- DRAFT: ... -->` tags stay until release.
 
 ## Do
-1. Set up as in `docs/progress.md` → "GPU box setup": a fresh `.venv` in the repo, pinned requirements, CUDA check, tests.
+1. Set up as in `docs/progress.md` → "GPU box setup": `uv sync` (makes `day2_neural/code_full/.venv` from the lockfile), CUDA check, tests.
 2. Inside `tmux`, run `bash day2_neural/code_full/run_gpu.sh 00_recap_full 01_gfm_recipe`.
 3. **Stop and report after 01.** Give minutes per fit (`results/day2_full/configs/01_recipe.json` → `minutes_per_fit`) and the projected total (≈200 fits × that number, from the budget table in `progress.md`). The user decides whether to trim before going further:
    - `N_TRIALS` in 05 goes first (about 90 fits);

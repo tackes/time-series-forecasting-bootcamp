@@ -1,6 +1,6 @@
 """Unit tests for the code_full helpers. Run from the repo root:
 
-    GD_SMOKE=1 .venv/Scripts/python -m pytest day2_neural/code_full/tests -q
+    GD_SMOKE=1 uv run --project day2_neural/code_full pytest day2_neural/code_full/tests -q
 """
 
 import json

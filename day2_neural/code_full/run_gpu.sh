@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Run code_full notebooks on the GPU box: a TRAIN pass, then a LOAD pass for clean outputs.
 #
-#   source .venv/bin/activate                  # from the repo root
+#   uv sync --project day2_neural/code_full && source day2_neural/code_full/.venv/bin/activate
 #   bash day2_neural/code_full/run_gpu.sh 00_recap_full 01_gfm_recipe
 #   bash day2_neural/code_full/run_gpu.sh all  # every notebook, in chain order
 #

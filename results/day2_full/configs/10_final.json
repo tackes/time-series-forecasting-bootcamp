@@ -242,21 +242,6 @@
       "role": "model"
     },
     {
-      "model": "NBEATSx_A_features_mean",
-      "median_rmsse": 0.5676,
-      "mean_rmsse": 1.0782,
-      "avg_win_rate": 0.5092,
-      "bradley_terry": 1008.5771,
-      "elo": 999.6297,
-      "tied_with_best": false,
-      "median_e20": -0.601,
-      "share_perverse": 0.0103,
-      "share_flat": 0.1647,
-      "n_estimable": 680.0,
-      "invariance": 1.7007,
-      "role": "model"
-    },
-    {
       "model": "NBEATSx_recipe_mean",
       "median_rmsse": 0.5676,
       "mean_rmsse": 1.0782,
@@ -269,6 +254,21 @@
       "share_flat": null,
       "n_estimable": null,
       "invariance": null,
+      "role": "model"
+    },
+    {
+      "model": "NBEATSx_A_features_mean",
+      "median_rmsse": 0.5676,
+      "mean_rmsse": 1.0782,
+      "avg_win_rate": 0.5092,
+      "bradley_terry": 1008.5771,
+      "elo": 999.6297,
+      "tied_with_best": false,
+      "median_e20": -0.601,
+      "share_perverse": 0.0103,
+      "share_flat": 0.1647,
+      "n_estimable": 680.0,
+      "invariance": 1.7007,
       "role": "model"
     },
     {
