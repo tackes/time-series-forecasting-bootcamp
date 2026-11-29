@@ -466,6 +466,41 @@ gd.save_config("11_all_series", {
 })
 
 # %% [markdown]
+# ## 9. On the shared bootcamp board
+#
+# Day 1 and Day 2 report on one board, scored by the shared code (`shared/leaderboard.py`):
+# the same 2,000 series, the final 14 weeks, Day 1's eight benchmark models next to ours.
+# Each row carries its information tier, i.e. what the forecast needs to know on the cutoff.
+# Models fed `discount_depth` and `price_index` are tiered `leakage_diagnostic`: both come
+# from the realized selling price, which gives away zero-sales weeks (`results/day1/README.md`).
+# Their Day 1 counterpart is `lgbm_day2_covariates_leaky`; notebook 12 shows how little of
+# their lead that fingerprint is worth. `coverage` is the share of rows a model forecasts;
+# `coverage_80` and `coverage_95` are interval coverage from 09, for the model with bands.
+
+# %%
+import sys
+
+sys.path.insert(0, str(gd.ROOT))
+from shared.leaderboard import leaderboard, to_long                     # noqa: E402
+from shared.prepare_data import TEST_CUTOFF, load_panel                  # noqa: E402
+
+day1 = pd.read_parquet(gd.ROOT / "results" / "day1" / "day2_benchmarks.parquet")
+day1 = day1[day1["cutoff"] == TEST_CUTOFF]
+NO_FUTURE = ["AutoETS", "Chronos2_zs"]                  # history only; Naive and SeasonalNaive
+OURS = [m for m in MODELS if m not in set(day1["model"])]   # come from Day 1, same models
+tier = {m: "history" if m in NO_FUTURE else "leakage_diagnostic" for m in OURS}
+sample = gd.only(capped, eval_ids)
+day2 = pd.concat([to_long(sample[["unique_id", "ds", m]], TEST_CUTOFF, "day2_11",
+                          information_tier=tier[m]) for m in OURS])
+actuals = load_panel()[["unique_id", "ds", "y"]]
+shared_board = leaderboard(pd.concat([day1, day2], ignore_index=True), actuals, scope="test")
+bands = pd.DataFrame(gd.load_config("09_intervals")["scores"]).T[["coverage_80", "coverage_95"]]
+shared_board = shared_board.merge(bands, left_on="model", right_index=True, how="left")
+shared_board.to_csv(gd.OUT_DIR / "leaderboard_shared.csv", index=False)
+shared_board[["model", "information", "wape", "bias", "mean_rmsse", "median_rmsse",
+              "coverage", "coverage_80", "coverage_95"]].round(3)
+
+# %% [markdown]
 # <!-- DRAFT: Graeme to edit -->
 # ## Discussion
 #
