@@ -497,22 +497,53 @@ else:
 #
 # The sweep above moves `price_index` alone, over all 14 weeks. A planner asks a different
 # question: *what happens in a week we run a 20% discount?* So every model that can be asked is
-# probed the same way (phase 7b, `gp.price_probes` and `gp.promo_calendars`): the price falls
-# and every input built from it is rebuilt, as in a real discount week.
+# probed the same way (phase 7b, `gp.price_probes` and `gp.promo_calendars`).
 #
-# | Column | What it measures |
+# **The words.**
+#
+# | Word | Meaning |
 # |---|---|
-# | `e20 (sweep)` | sweep's median arc elasticity at ±20%, `price_index` alone (04–05) |
-# | `cut20 e`, `cut20 lift` | one-week 20% cut, test week 5, inputs rebuilt (the headline) |
-# | `cut20+promo lift` | the same cut with the promotion flag on as well |
-# | `right sign` | share of cuts that lift sales, random promotion calendars |
-# | `lift 10/20/30%` | median lift in the cut week, random calendars, by cut depth |
+# | **sweep** | the test of the section above: one input (`price_index`) moved ±20% in all 14 weeks |
+# | **cut** | a one-week price cut. The price falls in one forecast week and returns the week after |
+# | **inputs rebuilt** | every input made from the price (`discount_depth`, the ratio to the 4-week mean) is recomputed, as a real discount week has them |
+# | **lift** | forecast units in the cut week with the cut ÷ without it, minus 1. +0.50 means 100 units become 150 |
+# | **elasticity (`e`)** | the lift restated per 1% of price, so cuts of different depths compare. −2 means about 2% more units per 1% off |
+# | **right sign** | a cut that raises the forecast (or a price rise that lowers it) |
+# | **calendar** | a random promotion plan: up to 3 one-week cuts per series, at least 3 weeks apart, each 10–30% deep, in ordinary weeks (no event, no planned promotion). 5 plans per series |
 #
-# The GFM rows are 3-seed means (05 and 05b refitted in 05b; the selected GFM from 05c's
-# test fits); Chronos-2 comes from 07, Timestral and
-# t0-gamma from 07b, LightGBM from 04. A model whose probe tables are missing is left out.
-# The last rows are references: the lift the data's own elasticity implies, and the lift 05b
-# planted in its training copies.
+# **The columns.**
+#
+# | Column | The question it answers | From |
+# |---|---|---|
+# | `median RMSSE` | how accurate is the model? (lower is better) | section 3 |
+# | `e20 (sweep)` | does the model use price at all? Median elasticity from the sweep; empty for models that were not swept | section 6 |
+# | `cut20 e` | **the headline**: elasticity for a 20% cut in test week 5 alone (the first week after the Easter, Anzac Day and Mother's Day weeks), inputs rebuilt | fixed probe |
+# | `cut20 lift` | the same cut as a lift: how much more does the model forecast that week? | fixed probe |
+# | `cut20+promo lift` | and if the promotion flag is switched on that week too? | fixed probe |
+# | `right sign` | of all the random calendar cuts, what share raise the forecast? 1.0 is every cut | calendars |
+# | `lift 10%`, `20%`, `30%` | median lift in the cut week, by depth of cut. Does a deeper cut sell more? | calendars |
+#
+# All medians are over series (fixed probe) or over cuts (calendars).
+#
+# **The rows.** One per model that could be probed. The GFM rows are 3-seed means (05 and 05b
+# refitted in 05b; the selected GFM from 05c's test fits); Chronos-2 comes from 07, Timestral
+# and t0-gamma from 07b, LightGBM from 04. A model whose probe tables are missing is left out.
+# The last two rows are **references, not models**:
+#
+# * `implied by the data`: the lift a 20% cut would give if sales followed the elasticity
+#   measured from the sales history (≈ −3.6): (1 − 0.2)^−3.6 − 1 ≈ +125%. This is the target.
+# * `planted in 05b's copies`: the lift 05b wrote into its synthetic discount weeks (+60% at
+#   20%). A model that learnt them perfectly would show this.
+#
+# **How to read one row.** Take `GFM_selected`: for a week at 20% off it forecasts ≈ +50%
+# (`cut20 lift`), so 100 units become 150; with the promotion flag on, ≈ 163. The data implies
+# ≈ 225. Nearly every random cut raises its forecast (`right sign` ≈ 0.99), and deeper cuts
+# give more (≈ +24%, +59%, +102%). So its response has the right direction and shape, and
+# under half the size.
+#
+# `cut20 lift` and `lift 20%` need not match: the first is one fixed week, the second is
+# random weeks with other cuts nearby. `cut20 e` and `e20 (sweep)` differ for a different
+# reason: the cut rebuilds every price input, the sweep moves one.
 
 # %%
 def probe_sources() -> dict:
@@ -580,10 +611,14 @@ gplt.plot_lift_by_depth(lift_curves, references=references,
 # <!-- DRAFT: Graeme to edit -->
 # ### Reading the result
 #
-# * Read `cut20 lift` against the reference rows. How much of the lift the data implies does
-#   each model forecast for a one-week 20% discount?
-# * `right sign` near 1 means nearly every cut lifts the forecast. A model can be right-signed
-#   everywhere and still far too weak: the depth chart shows by how much.
+# * **Start with `cut20 lift`**, against the reference rows. How much of the lift the data
+#   implies does each model forecast for a one-week 20% discount?
+# * **Then `right sign`.** Near 1 means nearly every cut lifts the forecast. Below ≈ 0.9, one
+#   cut in ten lowers it: check before using the model to plan a single promotion.
+# * **Then the three `lift` columns**, left to right. They should rise with the depth. A model
+#   can be right-signed everywhere and still far too weak: the depth chart shows by how much.
+# * **In the chart**, each solid line is a model; the two dashed lines are the data and 05b's
+#   planted lift. A model whose line lies below the data's underestimates promotions.
 # * The most accurate model need not have the most believable response. A model used to plan
 #   promotions should be good on both.
 # * On this run, every model is right-signed and every model is too weak. For a one-week 20%
