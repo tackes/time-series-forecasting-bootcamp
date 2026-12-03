@@ -20,14 +20,14 @@
 # ETS, **sees the price and promotion plan** of the items beneath them. Because the model
 # forecasts every item, the upper levels are true totals, not totals of a sample.
 #
-# This follows the research's phase 8, which is **experimental** (`docs/gfm_learnings.md` §8,
-# [100k set]). Two differences: the upper levels are chosen from ETS, ARIMAX and Chronos-2,
+# This follows the research's phase 8, which is **experimental**.
+# Two differences: the upper levels are chosen from ETS, ARIMAX and Chronos-2,
 # not the research's dynamic harmonic regression, and the GFM items come from one saved seed,
 # not a 3-seed mean.
 #
 # | Level | Base forecast |
 # |---|---|
-# | total, department, class, subclass | chosen on validation: ETS, ARIMAX or Chronos-2 (§3) |
+# | total, department, class, subclass | chosen on validation: ETS, ARIMAX or Chronos-2 |
 # | item | the selected GFM, or Chronos-2; clipped at 0 and at 3× the item's largest week |
 #
 # | Method | Idea |
@@ -95,7 +95,7 @@ gplt.use_style()
 # levels are sums of real items.
 #
 # * **GFM:** the one saved seed, not the 3-seed mean on the board, because the other seeds
-#   were not saved (`docs/progress.md`, single-seed exceptions).
+#   were not saved.
 # * **Chronos-2:** zero-shot with the price and promotion covariates, the final model in 10
 #   (`Chronos2_zs_cov` in 07). It has no seed.
 
@@ -149,7 +149,7 @@ print({arm: f"{fc['unique_id'].nunique():,} items" for arm, fc in bottom.items()
 # handful of the 17,000 GFM item forecasts exploded (one item that sells ≈130 units a week was
 # forecast at millions), and on its own that put the bottom-up store total ≈ 47% too high.
 # 05c traced most of it to bad prices and the robust scaler, and the selected model now has
-# cleaned prices, a scaler floor and an input clip (`docs/stability_choices.md`). One rare
+# cleaned prices, a scaler floor and an input clip. One rare
 # blow-up inside the network is left: in this saved seed, a best seller (`6653_S1`). So we
 # still cap each item's forecast at `CAP` times its largest training week, for both models.
 # Real sales above 3× that happened in ≈ 0.5% of test weeks, so the cap seldom cuts a real
@@ -511,7 +511,7 @@ errors.round(2)
 #   subclass base is the items' forecasts summed, so the item model still drives the bottom;
 #   each reconciled subclass is then split back to its items by their forecast shares
 #   (`gd.split_by_share`). It is called `MinT-shrink-sub` below.
-# * `MiddleOut` uses the class level. The research preferred MiddleOut (§8).
+# * `MiddleOut` uses the class level. The research preferred MiddleOut.
 #
 # Each item model is reconciled with the chosen upper model.
 #

@@ -15,18 +15,17 @@
 #
 # An accurate forecast that ignores price is of little use when you plan a promotion. The
 # original lab 03 moves the planned price and asks whether the forecast moves the right way. Our
-# research found that **how** you move the price matters as much as the model
-# (`docs/gfm_learnings.md` §5):
+# research found that **how** you move the price matters as much as the model:
 #
 # | Section | What we do | Research finding |
 # |---|---|---|
 # | 2 | check what `regular_price` means here | not a reliable shelf price on this data |
-# | 3 | an empirical benchmark from history | a two-way within regression [100k set] |
-# | 4–8 | three arms, chosen on validation | deflation and oversampling helped [single store] |
-# | 9 | two ways to sweep price | moving derived features too flipped the sign [100k set] |
+# | 3 | an empirical benchmark from history | a two-way within regression |
+# | 4–8 | three arms, chosen on validation | deflation and oversampling helped |
+# | 9 | two ways to sweep price | moving derived features too flipped the sign |
 # | 10 | LightGBM's price response | it shrinks as the shift grows: a tree artefact |
 #
-# The sweep is the standard one [method]: we move **one** price channel (`price_index`) by
+# The sweep is the standard one: we move **one** price channel (`price_index`) by
 # ±5/10/20%, keep everything else as observed, and report the midpoint (arc) elasticity. We
 # report on series selling at least 3 units a week in classes A–I.
 #
@@ -139,7 +138,7 @@ pd.DataFrame(rule_rows).set_index("rule").round(3)
 #   where the price actually **fell**. That is the variation a model has to learn price
 #   response from.
 # * This differs from our research's large set, where the promo flag barely tracked real
-#   discounts (r ≈ −0.03, §3, [100k set]).
+#   discounts (r ≈ −0.03).
 
 # %% [markdown]
 # ## 3. The empirical benchmark
@@ -161,7 +160,7 @@ empirical.round(2)
 # %% [markdown]
 # ### Reading the result
 #
-# On our research's large multi-store set this regression gave −0.4 to −0.7 [100k set]. Here it
+# On our research's large multi-store set this regression gave −0.4 to −0.7. Here it
 # is far stronger, ≈ −3.6 (from the data alone, no model involved). Why?
 #
 # * Price variation here is mostly **temporary promotional cuts**, not lasting price changes. A
@@ -180,7 +179,7 @@ empirical.round(2)
 # %% [markdown]
 # ## 4. Three arms
 #
-# Each arm adds one change to the one before, as our research did (§1, [single store]).
+# Each arm adds one change to the one before, as our research did.
 #
 # * **A**: the 03 features, with CPI deflation switched off (so B can switch it on).
 # * **B**: A + CPI deflation. Prices are in base-week money, so inflation does not look like a
@@ -357,8 +356,7 @@ pd.concat(health)[health_cols].round(3)
 # %% [markdown]
 # ## 9. Price response: single channel against compound
 #
-# Every sweep is averaged over seeds before we take the elasticity. Each row is one report
-# (§5, [method]):
+# Every sweep is averaged over seeds before we take the elasticity. Each row is one report:
 #
 # * `median_e20`: median arc elasticity at ±20%, the headline;
 # * `share_perverse`: share of series with e > 0; `share_flat`: share with |e| < 0.05;
@@ -397,8 +395,7 @@ pd.DataFrame(transfer_rows).set_index("arm").round(4)
 #   The compound sweep also raises `discount_depth` when it cuts the price, so the model sees "a
 #   deeper discount" and "a lower price" at once. Because the two inputs move together in
 #   training, the network may have split the effect between them in any proportion, and moving
-#   both reads off a mixture that can even have the wrong sign. In our research it gave +0.45
-#   (§5, [100k set]).
+#   both reads off a mixture that can even have the wrong sign. In our research it gave +0.45.
 # * Median e20: compound ≈ −0.94, single channel ≈ −0.60; B ≈ −1.13, C ≈ −1.25.
 #
 # *Reference run: full panel, GPU box, 3 seeds. Exact numbers vary with seed and hardware; the
@@ -412,7 +409,7 @@ pd.DataFrame(transfer_rows).set_index("arm").round(4)
 # and check how much of the tree's split gain the price and promo features carry.
 #
 # LightGBM gets the cleaned prices, as in 00 and as every model in the final comparison does
-# (`gp.PRICE_CLEAN`, `docs/stability_choices.md`); the GFM arms above keep the raw ones.
+# (`gp.PRICE_CLEAN`); the GFM arms above keep the raw ones.
 
 # %%
 LGBM_EXOG = ["promo", "price_index", "discount_depth", "price_ratio_to_rolling_mean"]
@@ -505,7 +502,7 @@ shrink.round(3)
 #   the size of the move makes the "elasticity" shrink as the shift grows. Small moves can also
 #   stay inside one leaf and read as zero. The shape comes from the splits, not from shoppers.
 # * In our research, price features carried ≈ 1.5% of LightGBM's split gain, against over 60%
-#   for a 13-week rolling mean (§5). Here they carry ≈ 38%.
+#   for a 13-week rolling mean. Here they carry ≈ 38%.
 # * So we use LightGBM for accuracy, and the network for price response.
 #
 # *Exact numbers vary with seed and hardware; the reading should not.*
@@ -536,7 +533,7 @@ gplt.plot_series_price(panel_a, examples, scenarios,
 # * **Box plot by sales class**, A–I. The red line is zero.
 # * **Median against shift size**, for the arc, down-only and up-only elasticity. Flat lines mean
 #   the response is in proportion to the move. Our research found price rises to be
-#   extrapolation, because few sales happened at higher prices (§5), so we trust the down line
+#   extrapolation, because few sales happened at higher prices, so we trust the down line
 #   more.
 
 # %%
@@ -574,8 +571,8 @@ gplt.plot_elasticity_by_class(strength, info, empirical=empirical)
 # ### Reading the result
 #
 # * Read the strength chart from the right. The orange "perverse" share is what we most want to
-#   shrink. Does CPI deflation (B) or oversampling (C) shrink it? In our research both did
-#   (§1, [single store]). Perverse share: A ≈ 1.0%, B ≈ 0.6%, C ≈ 0.1%.
+#   shrink. Does CPI deflation (B) or oversampling (C) shrink it? In our research both did.
+#   Perverse share: A ≈ 1.0%, B ≈ 0.6%, C ≈ 0.1%.
 # * Expect the empirical line to sit well below the models. The regression credits price with
 #   part of the promo's lift, whereas the models see the promo flag as a separate input, held
 #   fixed in the sweep.
@@ -586,7 +583,7 @@ gplt.plot_elasticity_by_class(strength, info, empirical=empirical)
 # ## 13. Probes: a sustained cut against a one-week pulse
 #
 # Here we probe the oversampled arm C, with all seeds pooled, using price shocks of −10%, −20%,
-# −30% and +20% (§5, [method]). A **sustained** shock lasts the whole horizon; a **pulse** lasts
+# −30% and +20%. A **sustained** shock lasts the whole horizon; a **pulse** lasts
 # one week.
 #
 # * Left: median lift in units by shock size, one line per mode. A cut should lift sales.
@@ -676,8 +673,8 @@ pd.DataFrame(seed_e20, index=[f"seed {s}" for s in gd.SEEDS]).round(3)
 # %% [markdown]
 # ### Reading the result
 #
-# * In our research each run's response was all one sign, but the seeds disagreed on its size
-#   (§6, [100k set]). Three seeds are the minimum for any number we quote here, so look at the
+# * In our research each run's response was all one sign, but the seeds disagreed on its size.
+#   Three seeds are the minimum for any number we quote here, so look at the
 #   spread before you read a difference between arms.
 # * If the seed boxes for two arms overlap, we can't separate the arms on elasticity.
 #

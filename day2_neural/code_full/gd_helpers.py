@@ -9,7 +9,7 @@ sample, so their numbers line up with the original labs. This module sits on top
   unchanged;
 - it loads the full training panel and the fixed evaluation ids;
 - it saves and loads configs, forecasts, tables and models;
-- it holds the GFM training recipe from the research (see ``docs/gfm_learnings.md`` §3):
+- it holds the GFM training recipe from the research (ideas that often help, not guarantees):
   scaled step budget, warm-up then step decay, best-weights retention, gradient clipping,
   Huber training loss with MAE validation, and the target shifted by one.
 
@@ -594,7 +594,7 @@ def selected_config() -> dict:
     """The model every notebook after 05 builds on.
 
     05c's chosen arm if it has one (05's settings with cleaned prices, the scaler floor and,
-    for ``clean_floor_clip``, the input clip: ``docs/stability_choices.md``); otherwise 05b's
+    for ``clean_floor_clip``, the input clip); otherwise 05b's
     if it won; otherwise 05's. ``selected_from`` says which. The floor and clip travel in
     ``params`` (``scale_floor``, ``input_clip``), so ``build_nbeatsx`` applies them to every
     refit of the selected model.
@@ -683,7 +683,7 @@ def load_model(name: str):
 
 
 # ============================================================================
-# THE TRAINING RECIPE (docs/gfm_learnings.md §3)
+# THE TRAINING RECIPE
 # ============================================================================
 
 def scaled_max_steps(n_series: int, batch_size: int = 256, visits: int = 174,
@@ -772,7 +772,7 @@ def warmup_steps(max_steps: int, warmup_frac: float = 0.05) -> int:
 
 
 # The research's phase 4 defaults (single store). Chosen on a test window in the research,
-# so treat them as a starting point, not a tuned answer (docs/gfm_learnings.md §1).
+# so treat them as a starting point, not a tuned answer.
 NBEATSX_DEFAULTS = {
     "input_size": 14,
     "stack_types": ["identity", "trend", "seasonality", "exogenous"],
@@ -871,7 +871,7 @@ def build_nbeatsx(params: dict, data: NixtlaData, max_steps: int, seed: int, ali
     model = NBEATSx(h=bc.H, futr_exog_list=data.futr_exog or None,
                     stat_exog_list=data.stat_exog or None, mlp_units=mlp_units,
                     random_seed=seed, alias=alias, **p, **train_kwargs)
-    if floor is not None:             # 05c's scaler floor (and clip): docs/stability_choices.md
+    if floor is not None:             # 05c's scaler floor (and clip)
         floor_robust_scaler(model, floor, clip=clip)
     return model
 
@@ -1140,7 +1140,7 @@ def run_study(study, objective, n_trials: int, first_trials: list[dict] | None =
 
 
 # ============================================================================
-# PARETO FRONT AND KNEE (docs/gfm_learnings.md §6)
+# PARETO FRONT AND KNEE
 # ============================================================================
 
 def pareto_front(df: pd.DataFrame, x: str = "accuracy", y: str = "elasticity") -> pd.DataFrame:

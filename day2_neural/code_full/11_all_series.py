@@ -78,8 +78,8 @@ gplt.use_style()
 # | ENS_mean_top3 | the mean of 10's top three | – |
 #
 # `GFM_synthetic` is left out: its saved model predates 05b's final refit, so it is not the
-# model on the board. Every model reads cleaned prices (`gp.PRICE_CLEAN`,
-# `docs/stability_choices.md`); the saved 01 model was fitted on raw ones and is given cleaned
+# model on the board. Every model reads cleaned prices (`gp.PRICE_CLEAN`);
+# the saved 01 model was fitted on raw ones and is given cleaned
 # inputs to forecast with.
 
 # %%
@@ -314,7 +314,7 @@ everything.to_parquet(OUT / "11_all_series.parquet", index=False)
 # the item's largest training week, mostly outside the 2,000-series sample. 05c found the
 # causes: placeholder and out-of-range prices, and the robust scaler blowing up small moves in
 # near-flat price inputs. The selected GFM now has cleaned prices, a floor on the scaler's
-# spread and a clip on the scaled inputs (`docs/stability_choices.md`). One rare blow-up
+# spread and a clip on the scaled inputs. One rare blow-up
 # inside the network is left (one seed, one best seller), so we still cap each item's
 # forecast at `CAP` (3) times its largest training week, as 08 does, for **every** model, and
 # show the scores with and without it. Real sales went above that ceiling in ≈ 0.5% of test

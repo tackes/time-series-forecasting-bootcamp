@@ -16,7 +16,7 @@
 #
 # The original demo 06 builds intervals three ways on the 2,000-series sample. Here we build
 # them for our selected model, trained on every series. Conformal intervals by horizon and
-# group were an open question in the research (`docs/gfm_learnings.md` §9), so this is new work.
+# group were an open question in the research, so this is new work.
 #
 # | Method | How the interval is made |
 # |---|---|
@@ -95,7 +95,7 @@ print(f"{data.fit_df['unique_id'].nunique():,} training series (with copies) | "
 # the 2.5, 10, 50, 90 and 97.5% quantiles with a Huber-smoothed pinball loss. And it keeps the
 # weights with the best multi-quantile validation loss.
 #
-# This fit uses **one seed**, an exception to the 3-seed rule (`docs/progress.md`). We judge an
+# This fit uses **one seed**, an exception to the 3-seed rule. We judge an
 # interval by how often it holds across 28,000 series-weeks, which we expect a second seed to
 # move little. Its median point forecast is the 1-seed row on the board. Set
 # `QUANTILE_SEEDS = gd.SEEDS` to check.
@@ -400,7 +400,7 @@ plt.show()
 # * By week: coverage should not slide as the horizon grows. If it does, the bands are too
 #   narrow far out.
 # * The first two test weeks hold Good Friday and Anzac Day, and the validation window has no
-#   event week (`docs/progress.md`). A dip in weeks 1–2 is the calibration window failing to
+#   event week. A dip in weeks 1–2 is the calibration window failing to
 #   look like the test window.
 #
 # *Exact numbers vary with seed and hardware.*

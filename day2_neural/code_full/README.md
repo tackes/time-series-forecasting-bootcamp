@@ -24,9 +24,11 @@ Each notebook builds on the one before: it reads the previous notebook's config 
 - `gd_price.py`: price, events, oversampling, sweeps, elasticity.
 - `gd_plots.py`: figures F1–F12.
 
-**Research notes:** `../../docs/gfm_learnings.md`. **Contributor notes:** `AGENTS.md`.
-**Results so far:** `../../docs/day2_full_findings.md`. **Why prices are cleaned and the GFM's
-inputs floored and clipped** (a plain-language explainer): `../../docs/stability_choices.md`.
+**About "the research":** where a notebook mentions the research, it means ideas from
+earlier work on global forecasting models. They can help on some data and not on other
+data, so treat them as things worth trying, not settled rules.
+
+**Contributor notes:** `AGENTS.md`.
 
 **Set-up**
 ```bash

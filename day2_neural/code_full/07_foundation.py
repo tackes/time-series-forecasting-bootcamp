@@ -16,8 +16,8 @@
 #
 # The original lab 04 runs pretrained foundation models on a CPU subset. Here we put the
 # strongest of them, **Chronos-2**, next to our selected global model (`GFM_selected`), on the
-# same 2,000 evaluation series. The research listed this comparison as an open question
-# (`docs/gfm_learnings.md` §9), so this is new work.
+# same 2,000 evaluation series. The research listed this comparison as an open question,
+# so this is new work.
 #
 # | Variant | What it uses |
 # |---|---|
@@ -291,8 +291,7 @@ test_summary[["model", "median_rmsse", "mean_rmsse", "wape", "n_series"]].round(
 #   floor, input clip, capped); 05's was 0.546. Its WAPE (≈ 0.40) is high because one best
 #   seller (`6653_S1`) blows up in one seed, and the cap at 3× its largest week still leaves
 #   millions of units: the median and mean are not affected.
-# * The research found LightGBM the most accurate model but untrustworthy on price (§5,
-#   [100k set]). If Chronos-2 is close on accuracy, the same question applies to it.
+# * The research found LightGBM the most accurate model but untrustworthy on price. If Chronos-2 is close on accuracy, the same question applies to it.
 #
 # *Exact numbers vary with seed and hardware.*
 #

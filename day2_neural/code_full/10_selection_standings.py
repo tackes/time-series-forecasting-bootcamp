@@ -254,7 +254,7 @@ ratings[["median_rmsse", "mean_rmsse", "bradley_terry", "tied_with_best"]].round
 # use a **cross-sectional split**: half the series choose which models go in, the other half
 # is scored. The choice uses the median RMSSE. We also add the research's pairing, the
 # selected GFM averaged with LightGBM: LightGBM was its most accurate model, N-BEATSx its best
-# on price response (§5, [100k set]).
+# on price response.
 
 # %%
 rng = np.random.default_rng(bc.RANDOM_SEED)
@@ -272,7 +272,7 @@ ens = fc[["unique_id", "ds"]].copy()
 ens["ENS_mean_all"] = clipped.mean(axis=1)
 ens["ENS_median_all"] = clipped.median(axis=1)
 ens["ENS_mean_top3"] = clipped[top3].mean(axis=1)
-if selected_col in models and "LightGBM" in models:      # the research's pairing (§5)
+if selected_col in models and "LightGBM" in models:      # the research's pairing
     ens["ENS_gfm_lightgbm"] = clipped[[selected_col, "LightGBM"]].mean(axis=1)
 cls = fc["unique_id"].map(info["sale_class"])
 ens["SEL_by_class"] = clipped[top3[0]]
@@ -474,7 +474,7 @@ else:
 #   empirical ≈ −3.6 on this data: right direction, about a third of the strength. The gaps
 #   between 05, 05b (≈ −1.34) and the selected GFM are small next to that shortfall.
 #   The research's −0.4 to −0.7 came from a different panel
-#   [100k set] and is not the target here.
+#   and is not the target here.
 # * **Validation against test.** Arm C reads ≈ −1.33 on validation and ≈ −1.25 on test, so
 #   here the response carried over.
 # * **Do not mix sweep types.** The compound row for arm A (≈ −0.94) is stronger than its
@@ -485,9 +485,9 @@ else:
 #   a check that the model uses price at all. For "what does a discount week do?", use the
 #   probes in the next table.
 # * If LightGBM appears, expect a response that shrinks as the shock grows and goes flat
-#   outside the prices it has seen: an artefact of tree splits, not of demand (§5).
+#   outside the prices it has seen: an artefact of tree splits, not of demand.
 # * Remember the research's sharpest negative result: elasticity tuned on one window did not
-#   carry to the next (it shrank 7–18×, §6). Treat any one-window response as provisional.
+#   carry to the next (it shrank 7–18×). Treat any one-window response as provisional.
 #
 # *Exact numbers vary with seed and hardware.*
 
@@ -774,20 +774,20 @@ gd.save_config("10_final", {
 # ### What we learnt on Day 2
 #
 # * **Training is most of the battle.** Scaled steps, warm-up, clipping and best-weights
-#   retention took the research from 3 usable runs in 6 to 6 in 6 (§3, [100k set]); 01 tests
+#   retention took the research from 3 usable runs in 6 to 6 in 6; 01 tests
 #   the recipe here. Seed noise then sets the bar: a gap below the 02 noise floor is a tie, not
-#   a finding [method].
+#   a finding.
 # * **Accuracy.** The final model, t0-gamma zero-shot with the price and promotion covariates
 #   (07b), reaches a median RMSSE of ≈ 0.501 (mean ≈ 1.03), against ≈ 0.512 for Chronos-2,
 #   ≈ 0.929 for SeasonalNaive and ≈ 0.572 for LightGBM on the same evaluation series. The best
 #   trained GFM is the selected one, ≈ 0.520, tied with Timestral.
 # * **Stable calculations pay.** Cleaning the prices, flooring the scaler's spread and
-#   clipping the scaled inputs (05c, `docs/stability_choices.md`) took the GFM from 0.546 to
+#   clipping the scaled inputs (05c) took the GFM from 0.546 to
 #   0.520, with a stronger price response. One rare blow-up inside the network is left (one
 #   seed, one best seller), so every forecast is still capped.
 # * **Price response is a separate test.** An accurate model can ignore price or respond the
-#   wrong way. In the research the most accurate trials had the weakest elasticity (§6), and
-#   LightGBM, the most accurate model, had an artefactual response (§5) [100k set]. Here the
+#   wrong way. In the research the most accurate trials had the weakest elasticity, and
+#   LightGBM, the most accurate model, had an artefactual response. Here the
 #   phase 7b probes (a one-week 20% cut with every price input rebuilt) give the selected GFM
 #   a median elasticity of ≈ −1.82 (lift ≈ +50%) and the final model, t0-gamma, ≈ −1.19
 #   (≈ +30%), against ≈ −3.5 (≈ +125%) implied by the data. t0-gamma lifts ≈ 89% of random
@@ -795,8 +795,8 @@ gd.save_config("10_final", {
 #   accurate one responds least: forecast with t0-gamma, but ask the GFM what a new price
 #   would do.
 # * **Tune on validation, test once.** The research's early tuning was scored on its test
-#   window (§1). Once it tuned properly, accuracy carried to a new window but elasticity did
-#   not (§6). So trust accuracy gains across windows more than elasticity gains.
+#   window. Once it tuned properly, accuracy carried to a new window but elasticity did
+#   not. So trust accuracy gains across windows more than elasticity gains.
 # * **New work, not settled practice.** Synthetic discounts (05b), per-cluster models (06),
 #   GFM-based reconciliation (08) and conformal bands (09) go beyond the research. Read their
 #   results as leads.

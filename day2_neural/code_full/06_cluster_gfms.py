@@ -19,8 +19,8 @@
 # model per group.
 #
 # This is **new work**. Our research pooled one GFM with the cluster as a static, and tried
-# per-cluster arms with LightGBM only; it never trained per-cluster N-BEATSx models
-# (`docs/gfm_learnings.md` §8, [100k set]). Its clusters used Ward linkage on raw features,
+# per-cluster arms with LightGBM only; it never trained per-cluster N-BEATSx models.
+# Its clusters used Ward linkage on raw features,
 # whereas here we use k-means on a few demand features.
 #
 # | Arm | What it is |
@@ -92,7 +92,7 @@ print(f"selected: {pooled_name} | {panel['unique_id'].n_unique():,} series | "
 # We describe each series with numbers computed **before the test window**. The shipped
 # `series_features.parquet` has clusters too, but they use the full history, test weeks
 # included, so we do not use them. Our research kept intermittency (zero share, CV²) for a
-# reason: clusters that dropped it did worse (§8).
+# reason: clusters that dropped it did worse.
 #
 # | Feature | Meaning |
 # |---|---|
@@ -244,7 +244,7 @@ static_fcst = gd.seed_forecasts(static_runs)
 # ## 6. Arm 2: one model per cluster
 #
 # Each cluster gets its own model, trained only on its own series. The step budget is scaled to
-# the cluster's size (`gd.scaled_max_steps`, ≈174 visits per series, §3), so a small cluster is
+# the cluster's size (`gd.scaled_max_steps`, ≈174 visits per series), so a small cluster is
 # not over-trained. Clusters without a scored series are skipped, and the forecasts are then
 # stacked into one frame.
 

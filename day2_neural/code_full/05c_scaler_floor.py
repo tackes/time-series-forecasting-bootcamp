@@ -606,7 +606,6 @@ pd.DataFrame(checks3)
 # its forecast to extremes (the worst forecast is 300× the item's largest week, against
 # 2 × 10⁸). Its training was also the steadiest of the cleaned arms. The cost is a slightly
 # weaker price response (−1.85 against −2.03, still stronger than 05's −1.77).
-# `docs/stability_choices.md` sets out each choice.
 #
 # The cap is part of the carried-forward model: its saved forecasts, which 06–10 read, and its
 # board row are capped at 3× the item's largest training week, as 08 and 11 cap every item. The
@@ -647,7 +646,7 @@ gd.save_config("05c_input_clip", {
     "use": CHOSEN,
     "chosen_by": "the user, over the rule's tie-break (0.005 apart, inside the noise floor)",
     "choice_reason": "stable training calculations: no scaled input beyond ±50, worst "
-                     "forecast 300x not 2e8x; see docs/stability_choices.md",
+                     "forecast 300x not 2e8x",
     "saved_model": "05c_selected",
     "cap_kept": True,
     "rule": list(next(iter(checks3.values()))),

@@ -75,7 +75,7 @@ gplt.use_style()
 panel = gd.train_panel()
 train, test = bc.split(panel, cutoff=bc.TEST_START)
 # LightGBM reads prices: it gets them cleaned (placeholders and out-of-range weeks replaced,
-# gp.PRICE_CLEAN), as every model in the final comparison does (docs/stability_choices.md)
+# gp.PRICE_CLEAN), as every model in the final comparison does
 clean_train, clean_test = bc.split(gp.clean_prices(panel, **gp.PRICE_CLEAN),
                                    cutoff=bc.TEST_START)
 eval_ids = gd.eval_ids()
@@ -132,7 +132,7 @@ gplt.plot_series_panels(panel, examples["high"][0])
 # Local models (Naive, SeasonalNaive, AutoETS) fit each series on its own, so we only need to fit
 # them on the scored series. LightGBM is global, so it trains on every series, and it reads the
 # cleaned prices: £0.01 placeholders and prices beyond 6× an item's usual price are replaced from
-# nearby weeks (`gp.clean_prices`; `docs/stability_choices.md` explains why).
+# nearby weeks (`gp.clean_prices`).
 #
 # `AutoETS(season_length=1)` has no yearly season, because ETS cannot carry a 52-week season;
 # this is what SeasonalNaive is there for.

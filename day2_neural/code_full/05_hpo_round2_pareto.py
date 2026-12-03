@@ -15,7 +15,7 @@
 #
 # Notebook 02 tuned for accuracy alone. Here we tune for two things at once: accuracy, and a
 # price response with the right sign and a plausible size. Our research found that these pull
-# against each other (§6, [100k set]), so there is no single best setting, only a **front** of
+# against each other, so there is no single best setting, only a **front** of
 # settings where you cannot improve one without giving up some of the other.
 #
 # Goals
@@ -25,7 +25,7 @@
 # 3. Find the Pareto front and its knee, two ways, and choose by a rule on validation numbers.
 # 4. Confirm on the test window, once, for a pre-registered set of settings.
 #
-# The most important lesson from our research (`docs/gfm_learnings.md` §6, [100k set]) was that
+# The most important lesson from our research was that
 # **accuracy transferred from tuning to test, but elasticity did not.** It shrank 7–18×, and no
 # setting could be told apart from zero. In this notebook we check whether that holds here.
 #
@@ -94,7 +94,7 @@ print(f"data from 04: {data_cfg}")
 # %% [markdown]
 # ## 2. Two windows: tune on validation, confirm on test
 #
-# This fixes our research's early mistake of tuning on the test window (§1, [method]). Tuning
+# This fixes our research's early mistake of tuning on the test window. Tuning
 # fits use the weeks before `VALID_START` and are scored on the 14 weeks after it. Every
 # per-series statistic, the oversampling included, comes from those inner weeks only;
 # `gp.prepare(cfg, cutoff=bc.VALID_START)` builds the tuning data that way. The test window is
@@ -458,7 +458,7 @@ plt.show()
 # * **Accuracy:** if the points keep their order from left to right, tuning on validation
 #   transferred to the test window.
 # * **Elasticity:** in our research the tuned elasticities shrank 7–18× on the new window, and
-#   no setting could be told apart from zero (§6, [100k set]). Points above the dashed line here
+#   no setting could be told apart from zero. Points above the dashed line here
 #   (closer to zero on test) mean the response we measured during tuning was optimistic.
 # * Remember that the windows differ: validation has no event week, and test opens with Easter.
 # * Knee e20: validation ≈ −1.44 (gain) and −1.39 (distance), test ≈ −1.30 and −1.41.
@@ -542,7 +542,7 @@ gd.save_config("05_selected", {
 # * We fixed the rule before the trials. What would have gone wrong if we had looked at the front
 #   first and then decided what "good enough" accuracy meant?
 # * Three seeds per trial is the minimum. Our research found that a 3-seed mean picked extremes
-#   that did not hold up, and advised 6+ seeds for elasticity claims (§6). How many would you
+#   that did not hold up, and advised 6+ seeds for elasticity claims. How many would you
 #   want before quoting an elasticity to a pricing team?
 #
 # **Try it:** change `CONFIRM_SEEDS` to five seeds and rerun only section 7. The choice cannot

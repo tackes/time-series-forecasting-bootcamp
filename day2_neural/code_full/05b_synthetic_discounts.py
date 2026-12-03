@@ -17,7 +17,7 @@
 # short and bunched in the same series. Here we try an idea from phase 7 of our research: we add
 # **synthetic price changes** to the training data, each with a known effect on sales, and see
 # whether the model learns from them. This is **experimental**; our research tried it but never
-# accepted it (`docs/gfm_learnings.md` §5, [100k set]).
+# accepted it.
 #
 # | | |
 # |---|---|
@@ -111,8 +111,8 @@ pd.Series({"oversample": cfg_b["oversample"], "synthetic": cfg_b["synthetic"],
 # lift that landed (units are whole numbers, so small sellers round).
 #
 # The planted lifts imply an elasticity of roughly −3 to −5. That is close to the ≈ −3.6
-# measured on this data (`docs/progress.md`), and far stronger than our research's −0.4 to −0.7
-# [100k set], because this panel's price variation is mostly short promo cuts with big
+# measured on this data, and far stronger than our research's −0.4 to −0.7,
+# because this panel's price variation is mostly short promo cuts with big
 # short-term lifts.
 
 # %%
@@ -330,7 +330,7 @@ sweep_a = gp.seed_mean_sweep(runs_a)
 # For both models, each series' sweep and probes are averaged over the three seeds before we
 # summarise them, so we report the response of the seed-mean model. The per-seed table shows the
 # spread. Our research found that each run tends to be all-negative or all-positive in its
-# response (§6), so watch for one seed that disagrees with the others.
+# response, so watch for one seed that disagrees with the others.
 
 # %%
 sweep_b = seed_mean([r["sweep"] for r in runs], ["unique_id", "shift"])
@@ -419,7 +419,7 @@ gplt.plot_lift_by_depth({"05 selected": echo["05"], "05b synthetic": echo["05b"]
 #   shocked. Ideally this is about zero; a large spill means the model smears one week's price
 #   across the horizon.
 #
-# Our research's pass bar was a median elasticity of −0.3 or stronger, with the right sign (§5).
+# Our research's pass bar was a median elasticity of −0.3 or stronger, with the right sign.
 # On this data, with an empirical ≈ −3.6, a model can pass that bar and still be far weaker than
 # the shop's customers.
 

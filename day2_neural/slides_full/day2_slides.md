@@ -237,7 +237,7 @@ Ask: which number do you want for a slow mover that sells 0, 0, 3, 0, 0, 0, 14? 
 **Discuss**: how much of a neural model's score is the architecture, and how much is the training?
 
 <!--
-On the GPU each fit takes 4–9 minutes (≈ 11,700 steps); the notebooks load the cached runs. The recipe is from our earlier GFM research (docs/gfm_learnings.md): it took that work from 3 usable runs in 6 to 6 in 6.
+On the GPU each fit takes 4–9 minutes (≈ 11,700 steps); the notebooks load the cached runs. The recipe is from our earlier GFM research: it took that work from 3 usable runs in 6 to 6 in 6.
 -->
 
 ---
@@ -347,7 +347,7 @@ The data's elasticity (≈ −3.6) comes from short, deep promotional cuts; the 
 > **Takeaway:** Bounded inputs mean bounded gradients and bounded forecasts: stability made the model more accurate, not just safer.
 
 <!--
-A steady shelf price drifts ≈ 0.07 % a week after CPI deflation, so discount_depth sits near 0.001 with a spread of 0.0004; a 20 % cut then scales to about +500, against −5…+5 for ordinary inputs, and the exogenous block passes it linearly into the forecast. Clean + floor and clean + floor + clip tie on validation (0.562 against 0.567); we carry the clipped one forward for stable calculations. One rare blow-up inside the network remains (one seed, one best seller), so the cap stays. Full explanation: docs/stability_choices.md.
+A steady shelf price drifts ≈ 0.07 % a week after CPI deflation, so discount_depth sits near 0.001 with a spread of 0.0004; a 20 % cut then scales to about +500, against −5…+5 for ordinary inputs, and the exogenous block passes it linearly into the forecast. Clean + floor and clean + floor + clip tie on validation (0.562 against 0.567); we carry the clipped one forward for stable calculations. One rare blow-up inside the network remains (one seed, one best seller), so the cap stays.
 -->
 ---
 

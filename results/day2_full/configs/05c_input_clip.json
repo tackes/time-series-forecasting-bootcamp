@@ -134,7 +134,7 @@
   "recommended": "clean_floor",
   "use": "clean_floor_clip",
   "chosen_by": "the user, over the rule's tie-break (0.005 apart, inside the noise floor)",
-  "choice_reason": "stable training calculations: no scaled input beyond \u00b150, worst forecast 300x not 2e8x; see docs/stability_choices.md",
+  "choice_reason": "stable training calculations: no scaled input beyond \u00b150, worst forecast 300x not 2e8x",
   "cap_kept": true,
   "rule": [
     "accuracy within the noise floor (validation)",

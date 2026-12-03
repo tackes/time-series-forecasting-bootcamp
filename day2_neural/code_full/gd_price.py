@@ -1,17 +1,17 @@
 """Price, promotion and event helpers for the full-data Day 2 notebooks.
 
-What is here, and the research finding behind it (``docs/gfm_learnings.md``):
+What is here, and the research idea behind it:
 
-- ``deflate_prices``: CPI deflation, so inflation does not look like a price rise (§3).
+- ``deflate_prices``: CPI deflation, so inflation does not look like a price rise.
 - ``add_events``: week dummies for Easter, Anzac Day, Christmas and Mother's Day. Smooth
-  Fourier terms cannot place a moving holiday such as Easter (§7).
+  Fourier terms cannot place a moving holiday such as Easter.
 - ``add_discount_flag`` and ``oversample``: copies of series with real discount weeks, so the
-  network sees more price variation (§3). Copies are for training only.
+  network sees more price variation. Copies are for training only.
 - ``price_sweep`` and ``arc_elasticity``: the standard sweep. Move **one** price channel by
-  ±5/10/20%, keep everything else as observed, and report midpoint elasticities (§5).
+  ±5/10/20%, keep everything else as observed, and report midpoint elasticities.
 - ``elasticity_report``, ``e20``, ``seed_mean_sweep``, ``categorise`` and
   ``empirical_elasticity``: how we read a sweep.
-- ``probe``: sustained and one-week (pulse) price shocks on ``price_index`` alone (§5, phase 7).
+- ``probe``: sustained and one-week (pulse) price shocks on ``price_index`` alone.
   Kept for 04's arm runs, which were cached with it.
 - ``price_probes``, ``promo_calendars``, ``calendar_probe``: the phase 7b method, used from 05b
   on. The price moves and every input derived from it is rebuilt; fixed probes (sustained,
@@ -78,8 +78,8 @@ def price_index(df: pl.DataFrame, cutoff=bc.TEST_START) -> pl.DataFrame:
 
 PRICE_CLEAN_WINDOW = 9        # weeks, centred: the neighbourhood a bad price is replaced from
 # 05c's cleaning rule, fixed before any fit: placeholders at or below £0.05, and prices more
-# than 6x above or below the usual price. Every model in the final comparison uses it
-# (docs/stability_choices.md); the GFM development notebooks 01-05 used raw prices.
+# than 6x above or below the usual price. Every model in the final comparison uses it;
+# the GFM development notebooks 01-05 used raw prices.
 PRICE_CLEAN = {"k": 6.0, "floor": 0.05}
 
 
@@ -473,7 +473,7 @@ def seed_mean_sweep(runs: list[dict], key: str = "sweep") -> pd.DataFrame:
 
 
 def elasticity_report(el: pd.DataFrame, info: pd.DataFrame | None = None) -> dict:
-    """The numbers we always quote together for one model or arm (research §5).
+    """The numbers we always quote together for one model or arm.
 
     ``n_estimable`` (non-zero response), median arc elasticity per shift, share perverse
     (e > 0), share flat (|e| < 0.05) and the invariance ratio (median at the smallest shift ÷

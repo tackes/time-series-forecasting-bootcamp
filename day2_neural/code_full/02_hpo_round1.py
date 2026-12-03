@@ -31,7 +31,7 @@
 # 3. Keep a **shortlist** of cells the noise floor cannot separate from the best.
 # 4. Refit the best cell on the full training window and score it on test, once.
 #
-# Price response waits for round 2 (notebook 05); see `docs/gfm_learnings.md` §6.
+# Price response waits for round 2 (notebook 05).
 #
 # **In the chain:** reads `01_recipe`, writes `02_shortlist`.
 
@@ -66,8 +66,8 @@ MAX_SHORTLIST = 3
 # Neural networks are stochastic. If we refit one with a different random seed, the score moves,
 # because the starting weights and the order of the mini-batches change. That movement is the
 # **noise floor**, and two settings that are closer than it are a tie, however good the better
-# one looks. In our research, seed noise was larger than many of the effects we were chasing
-# (§3, [method]), which is why every cell here gets three seeds before we compare it with
+# one looks. In our research, seed noise was larger than many of the effects we were chasing,
+# which is why every cell here gets three seeds before we compare it with
 # anything.
 
 # %% [markdown]
@@ -215,7 +215,7 @@ pd.DataFrame(effects).set_index("setting").round(4)
 # cell is the one we carry forward, and it is refitted for the test window below.
 #
 # Why not simply crown the best cell? Our research found that the most accurate trials had the
-# **weakest** price response (§6, [100k set]), so round 2 (notebook 05) searches on accuracy and
+# **weakest** price response, so round 2 (notebook 05) searches on accuracy and
 # price response together.
 
 # %%
@@ -331,7 +331,7 @@ gd.save_config("02_shortlist", {
 # * **One at a time hides interactions.** A higher learning rate may suit the small network and
 #   hurt the large one. Does the heatmap show that? A one-at-a-time sweep could not.
 # * **Tuning on one window overfits that window.** The research's phase 4 defaults were picked
-#   on the test window (§1, [method]). Compare the best cell's validation and test scores: if
+#   on the test window. Compare the best cell's validation and test scores: if
 #   test is much worse, how much of the choice was luck?
 #
 # **Try it:** add `"dropout_prob_theta": [0.1, 0.257]` to `FULL_GRID` and see whether its spread

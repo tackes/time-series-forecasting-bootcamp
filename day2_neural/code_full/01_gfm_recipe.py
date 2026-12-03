@@ -15,17 +15,17 @@
 #
 # The original lab 01 trains NHITS and N-BEATS with library defaults for 500 steps. On ≈17,000
 # series this under-trains the models, and the score moves a lot from one random seed to the
-# next. Our earlier research hit the same problem and settled on a short **training recipe**
-# (`docs/gfm_learnings.md` §3):
+# next. Our earlier research hit the same problem and settled on a short **training recipe**.
+# These are research ideas that often help a global model, not guarantees:
 #
-# | Ingredient | What the research found | Tag |
-# |---|---|---|
-# | Steps scaled to the panel (≈174 visits/series) | fixed budgets under-trained | [100k set] |
-# | 5% learning-rate warm-up, then 3 halvings | validation oscillation down a third | [100k set] |
-# | Full budget, **keep the best weights** | usable runs: 3 of 6 → 6 of 6 | [100k set] |
-# | Gradient clip at 1.0 | 0.1 was erratic; 5.0 lost accuracy | [100k set] |
-# | Huber to train, MAE to validate | simpler loss: half the estate unresponsive | [method] |
-# | Target shifted by one (`y + 1`) | zeros are safe for scaling and ratios | [method] |
+# | Ingredient | What the research found |
+# |---|---|
+# | Steps scaled to the panel (≈174 visits/series) | fixed budgets under-trained |
+# | 5% learning-rate warm-up, then 3 halvings | validation oscillation down a third |
+# | Full budget, **keep the best weights** | usable runs: 3 of 6 → 6 of 6 |
+# | Gradient clip at 1.0 | 0.1 was erratic; 5.0 lost accuracy |
+# | Huber to train, MAE to validate | simpler loss: half the estate unresponsive |
+# | Target shifted by one (`y + 1`) | zeros are safe for scaling and ratios |
 #
 # Goals
 #
@@ -62,8 +62,8 @@ gplt.use_style()
 #
 # Our future covariates are the original labs' scale-free set (`promo`, `discount_depth`,
 # `price_index`), along with the three numeric statics. The starting settings are the research's
-# **phase 4 defaults** [single store]. We should be honest about one caveat: the research chose
-# them by scoring trials on the test window, a mistake it fixed later (§1). Here every tuning
+# **phase 4 defaults**. We should be honest about one caveat: the research chose
+# them by scoring trials on the test window, a mistake it fixed later. Here every tuning
 # decision uses the validation window, and the test window is scored only once.
 
 # %%
@@ -172,7 +172,7 @@ gplt.plot_arm_comparison(arms, metrics=seed_scores)
 #   spread is not a finding.
 # * Median RMSSE: recipe ≈ 0.570, off ≈ 0.808, NHITS ≈ 0.550. Seed spread: recipe ≈ 0.012,
 #   off ≈ 0.052.
-# * In our research the bigger prize was **stability** rather than accuracy [100k set]: without
+# * In our research the bigger prize was **stability** rather than accuracy: without
 #   the recipe, one seed in three can land far from the others.
 #
 # *Reference run: full panel, GPU box, 3 seeds. Exact numbers vary with seed and hardware; the
@@ -181,7 +181,7 @@ gplt.plot_arm_comparison(arms, metrics=seed_scores)
 # %% [markdown]
 # ### Training health
 #
-# We screen runs on the validation curve only, never on price response (§4, [method]):
+# We screen runs on the validation curve only, never on price response:
 #
 # * `oscillation`: how much the validation loss jumps between checks late in training;
 # * `best_frac`: where the kept weights came from. Above ≈ 0.65 suggests the budget is short;

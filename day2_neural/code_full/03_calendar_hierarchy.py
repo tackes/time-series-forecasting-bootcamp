@@ -33,8 +33,6 @@
 #    (notebook 02's tuned model).
 # 4. Look at the event weeks themselves, which sit at the start of the test window.
 #
-# See `docs/gfm_learnings.md` §7.
-#
 # **In the chain:** reads `02_shortlist` and `00_baselines`, writes `03_features`.
 
 # %%
@@ -108,8 +106,8 @@ pd.DataFrame(arm_rows).set_index("arm")
 #
 # The test window is different. Good Friday 2025 (18 April) falls in the **first test week**, the
 # week starting 16 April, and Anzac Day in the second. Easter also fell in our research's
-# held-back window, which is one reason its price response did not transfer (§6, [100k set]).
-# How best to represent Easter is still an open question (§9). The table below lists every event
+# held-back window, which is one reason its price response did not transfer.
+# How best to represent Easter is still an open question. The table below lists every event
 # week.
 
 # %%
@@ -135,7 +133,7 @@ event_weeks.reset_index(drop=True)
 #
 # `department_id` is a number in the data, but department 41 is not "more" than department 3. If
 # we fed it in as a number, the network would read a distance between departments that means
-# nothing, and the scaler would treat it as a quantity (§7, [method]). So `gp.hierarchy_statics`
+# nothing, and the scaler would treat it as a quantity. So `gp.hierarchy_statics`
 # one-hot encodes the 12 largest departments, and the rest share an "other" column.
 
 # %%
